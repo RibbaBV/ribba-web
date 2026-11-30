@@ -36,6 +36,9 @@ const ACCOUNT_PREFIXES = [
   '/set-password', '/welkom', '/pro', '/rijschool-planner', '/verwerkersovereenkomst',
   '/privacy', '/voorwaarden', '/terms', '/admin', '/cal', '/parent-invite',
   '/support',
+  // De website-app (lib/app-website.ts): alleen op mijn.ribba.app, zodat hij
+  // dezelfde inlogcookie deelt als de rest van Mijn Ribba.
+  '/app',
 ];
 
 function matches(pathname: string, prefixes: string[]): boolean {

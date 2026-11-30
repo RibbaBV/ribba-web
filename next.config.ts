@@ -1,8 +1,15 @@
 import type { NextConfig } from "next";
+import { appWebsiteRewrites } from "./lib/app-website";
 
 const nextConfig: NextConfig = {
   // Zorg dat /join/* niet conflicteert met /[slug]
   // De volgorde in de app/ directory bepaalt prioriteit
+
+  // De website-app op /app (lib/app-website.ts). Leeg zolang
+  // RIBBA_APP_WEBSITE_ORIGIN niet gezet is.
+  async rewrites() {
+    return { beforeFiles: appWebsiteRewrites(process.env.RIBBA_APP_WEBSITE_ORIGIN), afterFiles: [], fallback: [] };
+  },
 
   async headers() {
     return [
