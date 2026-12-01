@@ -249,7 +249,7 @@ export default function SupportPage() {
             gewijzigd.
           </p>
           <p style={s.stil}>
-            Wil je naar je eigen omgeving? Ga naar <Link href="/mijn-ribba">mijn.ribba.app</Link>.
+            Wil je naar je eigen omgeving? Ga naar <Link href="/mijn-ribba">mijn.ribba.nl</Link>.
           </p>
           <button style={s.knop} type="button" onClick={uitloggen}>Uitloggen</button>
         </div>

@@ -1,4 +1,4 @@
-// De website-app (React Native Web, repo ribbaPro, plan W8) op mijn.ribba.app/app.
+// De website-app (React Native Web, repo ribbaPro, plan W8) op mijn.ribba.nl/app (en mijn.ribba.app/app).
 //
 // De app wordt in ribbaPro gebouwd en staat als eigen Vercel-project online.
 // ribba-web stuurt alles onder /app daarheen door (rewrite, geen redirect): voor
