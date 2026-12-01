@@ -29,7 +29,7 @@ describe('appWebsiteRewrites', () => {
   }
 });
 
-describe('/app hoort bij mijn.ribba.app', () => {
+describe('/app hoort bij het accountdomein', () => {
   for (const pad of ['/app', '/app/rijschool/agenda', '/app/student-login']) {
     test(pad, () => assert.equal(canonicalHostForPath(pad), HOST.account));
   }
