@@ -1,5 +1,7 @@
 'use client';
 
+import type { AangebodenCategorie } from '@/lib/register-categorieen';
+
 import { useState, FormEvent } from 'react';
 import { isValidPostalCode, normalizePostalCode } from '@/lib/validation';
 import { isMinimumAge, isValidEmail, isValidInternationalPhone } from '@/utils/validation';
@@ -8,15 +10,8 @@ import { readRefCookie, readRefParam } from '@/components/ReferralCapture';
 type Props = {
   schoolId: string;
   schoolName: string;
+  categorieen: AangebodenCategorie[];
 };
-
-const LICENSE_TYPES = [
-  { value: 'B', label: 'B – Auto' },
-  { value: 'A', label: 'A – Motor' },
-  { value: 'A1', label: 'A1 – Lichte motor' },
-  { value: 'A2', label: 'A2 – Middelzware motor' },
-  { value: 'AM', label: 'AM – Bromfiets / Scooter' },
-];
 
 type FormData = {
   first_name: string;
@@ -32,7 +27,7 @@ type FormData = {
 
 type FormErrors = Partial<Record<keyof FormData, string>>;
 
-export default function RegistrationForm({ schoolId, schoolName }: Props) {
+export default function RegistrationForm({ schoolId, schoolName, categorieen }: Props) {
   const [form, setForm] = useState<FormData>({
     first_name: '',
     last_name: '',
@@ -41,7 +36,7 @@ export default function RegistrationForm({ schoolId, schoolName }: Props) {
     address: '',
     postal_code: '',
     city: '',
-    license_type: 'B',
+    license_type: categorieen.length === 1 ? categorieen[0].value : '',
     date_of_birth: '',
   });
   const [errors, setErrors] = useState<FormErrors>({});
@@ -77,7 +72,7 @@ export default function RegistrationForm({ schoolId, schoolName }: Props) {
 
     if (!form.city.trim()) e.city = 'Stad is verplicht';
 
-    if (!form.license_type) e.license_type = 'Kies een rijbewijscategorie';
+    if (!categorieen.some(c => c.value === form.license_type)) e.license_type = 'Kies een rijbewijscategorie';
 
     if (!form.date_of_birth) {
       e.date_of_birth = 'Geboortedatum is verplicht';
@@ -263,7 +258,8 @@ export default function RegistrationForm({ schoolId, schoolName }: Props) {
             value={form.license_type}
             onChange={(e) => handleChange('license_type', e.target.value)}
           >
-            {LICENSE_TYPES.map((t) => (
+            <option value="" disabled>Kies je opleiding</option>
+            {categorieen.map((t) => (
               <option key={t.value} value={t.value}>
                 {t.label}
               </option>

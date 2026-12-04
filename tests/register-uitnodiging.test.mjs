@@ -164,13 +164,14 @@ mock.module('@supabase/supabase-js', {
   namedExports: {
     createClient: () => ({
       from(tabel) {
+        if (tabel === 'school_categories') { const q = { select: () => q, eq: () => q, then: resolve => resolve({data:[{lesson_category_code:'B',display_name:'Auto',is_active:true}],error:null}) }; return q; }
         const api = {
           select: () => api,
           eq: () => api,
           is: () => api,
           limit: async () => ({ data: tabel === 'students' && bestaand ? [bestaand] : [] }),
           single: async () => (tabel === 'drivingschools'
-            ? { data: { name: 'Rijschool A', email: 'info@school-a.nl' } }
+            ? { data: { registration_enabled: true, name: 'Rijschool A', email: 'info@school-a.nl' } }
             : { data: null }),
           update: () => ({ eq: () => ({ is: async () => ({ error: null }) }) }),
           insert(rij) {

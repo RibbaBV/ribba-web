@@ -1,3 +1,4 @@
+import { inschrijfCategorieen } from '@/lib/register-categorieen';
 import { ribbaLogoHtml } from '@/lib/email-store-badges';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
@@ -110,16 +111,34 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Je moet minimaal 16 jaar oud zijn.' }, { status: 400 });
     }
 
-    const validLicenseTypes = ['B', 'A', 'A1', 'A2', 'AM'];
-    if (!validLicenseTypes.includes(license_type)) {
-      return NextResponse.json({ error: 'Ongeldig rijbewijstype.' }, { status: 400 });
-    }
-
     // NB: geen juridische consent hier — die wordt door de Ribba app afgedwongen
     // bij de eerste login van de leerling (blokkerende modal met per-school
     // documenten). Zie docs/handoff/leerling-voorwaarden-registratie.md in ribbaPro.
 
     const supabase = getSupabase();
+    // Get school info for notification email
+    const { data: school } = await supabase
+      .from('drivingschools')
+      .select('name, email, registration_enabled')
+      .eq('id', drivingschool_id)
+      .single();
+
+    if (!school || !school.registration_enabled) {
+      return NextResponse.json(
+        { error: 'Rijschool niet gevonden.' },
+        { status: 404 },
+      );
+    }
+
+    // Ook server-side controleren: aangepaste of verouderde formulieren mogen
+    // geen opleiding toevoegen die deze rijschool niet aanbiedt.
+    const { data: aanbod, error: aanbodFout } = await supabase.from('school_categories')
+      .select('lesson_category_code, display_name, is_active').eq('school_id', drivingschool_id).eq('is_active', true);
+    if (aanbodFout) return NextResponse.json({ error: 'De opleidingen konden niet worden geladen. Probeer het later opnieuw.' }, { status: 503 });
+    if (!inschrijfCategorieen(aanbod ?? []).some(c => c.value === license_type)) {
+      return NextResponse.json({ error: 'Deze opleiding wordt niet aangeboden door de rijschool. Kies een beschikbare opleiding.' }, { status: 400 });
+    }
+
 
     // Check of email al bekend is bij deze rijschool
     const { data: existing } = await supabase
@@ -145,20 +164,6 @@ export async function POST(request: NextRequest) {
       });
       const { error, status } = emailAlBekendAntwoord();
       return NextResponse.json({ error }, { status });
-    }
-
-    // Get school info for notification email
-    const { data: school } = await supabase
-      .from('drivingschools')
-      .select('name, email')
-      .eq('id', drivingschool_id)
-      .single();
-
-    if (!school) {
-      return NextResponse.json(
-        { error: 'Rijschool niet gevonden.' },
-        { status: 404 },
-      );
     }
 
     const studentData = {
