@@ -15,23 +15,51 @@ import { appDeelLink, deelketenDb, normaliseerDeelcode, registreerLinkOpening } 
 export const dynamic = 'force-dynamic';
 type InviteProps = {
   params: Promise<{ code: string }>;
-  searchParams: Promise<{ samen?: string | string[] }>;
+  searchParams: Promise<{ samen?: string | string[]; examen?: string | string[] }>;
 };
+
+function uitnodigingSoort({ samen, examen }: Awaited<InviteProps['searchParams']>) {
+  if (samen === '1') return 'samen';
+  return examen === '1' ? 'examen' : 'algemeen';
+}
+
+const preview = {
+  samen: {
+    title: 'Zullen we samen gratis theorie leren op Ribba?',
+    description: 'Voeg me toe als studiemaatje. Oefen gratis met theoriekaarten, volg mijn voortgang en vergelijk onze punten.',
+    bestand: 'studiemaatjes-uitnodiging.jpg',
+    alt: 'Twee studiemaatjes oefenen verkeersborden.',
+  },
+  examen: {
+    title: 'Allebei 1 extra gratis oefenexamen',
+    description: 'Nieuw bij Ribba? Meld je aan via deze link en bevestig je e-mailadres. Dan krijgen jij en je vriend allebei een extra oefenexamen.',
+    bestand: 'oefenexamen-deelpreview.jpg',
+    alt: 'Bij Ribba krijgen jij en je vriend allebei 1 extra gratis oefenexamen.',
+  },
+  algemeen: {
+    title: 'Een vriend nodigt je uit voor Ribba',
+    description: 'Oefen gratis voor je theorie-examen in de Ribba-app.',
+    bestand: 'leerling-deelpreview.jpg',
+    alt: 'Twee Ribba-tickets met de tekst Samen oefenen voor je theorie.',
+  },
+} as const;
+
 export async function generateMetadata({ searchParams }: InviteProps): Promise<Metadata> {
-  const samen = (await searchParams).samen === '1';
-  const title = samen ? 'Zullen we samen gratis theorie leren op Ribba?' : 'Een vriend nodigt je uit voor Ribba';
-  const description = samen
-    ? 'Voeg me toe als studiemaatje. Oefen gratis met theoriekaarten, volg mijn voortgang en vergelijk onze punten.'
-    : 'Oefen gratis voor je theorie-examen in de Ribba-app.';
-  const image = { url: 'https://link.ribba.app/studiemaatjes-uitnodiging.jpg', width: 1200, height: 630,
-    alt: 'Twee studiemaatjes oefenen verkeersborden. Zullen we samen gratis theorie leren?' };
-  return { title, description, openGraph: { title, description, ...(samen && { images: [image] }) },
-    ...(samen && { twitter: { card: 'summary_large_image' as const, title, description, images: [image.url] } }), robots: { index: false, follow: false } };
+  const { title, description, bestand, alt } = preview[uitnodigingSoort(await searchParams)];
+  const image = { url: 'https://link.ribba.app/' + bestand, width: 1200, height: 630, alt };
+  return {
+    title, description,
+    openGraph: { title, description, images: [image] },
+    twitter: { card: 'summary_large_image', title, description, images: [image] },
+    robots: { index: false, follow: false },
+  };
 }
 
 export default async function DeelLinkPagina({ params, searchParams }: InviteProps) {
   const { code: ruw } = await params;
-  const samen = (await searchParams).samen === '1';
+  const uitnodiging = uitnodigingSoort(await searchParams);
+  const samen = uitnodiging === 'samen';
+  const examen = uitnodiging === 'examen';
   const code = normaliseerDeelcode(ruw);
   const ua = (await headers()).get('user-agent');
   const resultaat = code ? await registreerLinkOpening(code, ua, deelketenDb()) : 'onbekende_code';
@@ -42,11 +70,12 @@ export default async function DeelLinkPagina({ params, searchParams }: InvitePro
     <div className="registration-page">
       <div className="registration-card" style={{ textAlign: 'center' }}>
         <RibbaLogo />
-        <h1>{samen ? 'Zullen we samen theorie leren?' : 'Een vriend nodigt je uit voor Ribba'}</h1>
+        <h1>{samen ? 'Zullen we samen theorie leren?' : preview[uitnodiging].title}</h1>
         <p className="subtitle">
           {samen
             ? 'Word gratis studiemaatjes op Ribba. Oefen met dagelijkse theoriekaarten en volg elkaars voortgang.'
-            : 'Oefen gratis voor je theorie-examen in de Ribba-app. Download de app en maak een account aan.'}
+            : examen ? preview.examen.description
+              : 'Oefen gratis voor je theorie-examen in de Ribba-app. Download de app en maak een account aan.'}
         </p>
         {samen ? (
           <p className="subtitle">Open deze link na het installeren opnieuw om de uitnodiging van je studiemaatje te accepteren.</p>
