@@ -13,12 +13,13 @@ let bestaand = null;
 const mails = [];
 
 function query(table) {
+  if (table === 'school_categories') { const q = { select: () => q, eq: () => q, then: resolve => resolve({data:[{lesson_category_code:'B',display_name:'Auto',is_active:true}],error:null}) }; return q; }
   const q = {
     select() { return q; },
     eq() { return q; },
     is() { return q; },
     limit: async () => ({ data: table === 'students' && bestaand ? [bestaand] : [], error: null }),
-    single: async () => ({ data: { name: 'Rijschool Test', email: 'school@x.test' }, error: null }),
+    single: async () => ({ data: { registration_enabled: true, name: 'Rijschool Test', email: 'school@x.test' }, error: null }),
     update() {
       const chain = { eq() { return chain; }, is: async () => ({ error: null }), then: (r) => r({ error: null }) };
       return chain;

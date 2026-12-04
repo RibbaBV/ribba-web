@@ -8,18 +8,22 @@ process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';
 process.env.RESEND_API_KEY = 'test-resend';
 
 let bestaand = null;
+let aanbod = [{lesson_category_code:"B",display_name:"Auto",is_active:true}];
+let aanbodFout = null;
+let schoolOpen = true;
 const updates = [];
 const inserts = [];
 const mails = [];
 
 function query(table) {
+  if (table === 'school_categories') { const q = { select: () => q, eq: () => q, then: resolve => resolve({data:aanbod,error:aanbodFout}) }; return q; }
   const q = {
     _filters: [],
     select() { return q; },
     eq(c, v) { q._filters.push(['eq', c, v]); return q; },
     is(c, v) { q._filters.push(['is', c, v]); return q; },
     limit: async () => ({ data: table === 'students' && bestaand ? [bestaand] : [], error: null }),
-    single: async () => ({ data: { name: 'Rijschool Test', email: 'school@x.test' }, error: null }),
+    single: async () => ({ data: { registration_enabled: schoolOpen, name: 'Rijschool Test', email: 'school@x.test' }, error: null }),
     update(payload) {
       const u = { payload, filters: q._filters };
       updates.push(u);
@@ -62,7 +66,7 @@ const formulier = {
 };
 const verzoek = (body) => ({ headers: { get: () => '203.0.113.9' }, json: async () => body });
 
-beforeEach(() => { bestaand = null; updates.length = 0; inserts.length = 0; mails.length = 0; });
+beforeEach(() => { aanbod=[{lesson_category_code:'B',display_name:'Auto',is_active:true}];aanbodFout=null;schoolOpen=true;bestaand = null; updates.length = 0; inserts.length = 0; mails.length = 0; });
 
 test('volledig ingevulde, actieve leerling: niets wordt overschreven, status blijft', async () => {
   bestaand = {
@@ -108,4 +112,20 @@ test('leerling met account: blijft 409, niets bijgewerkt', async () => {
   assert.equal(res.status, 409);
   assert.equal(updates.length, 0);
   assert.equal(mails.length, 0);
+});
+
+
+test('weigert niet-aangeboden categorie voordat leerling of mails worden aangemaakt',async()=>{
+ const res=await POST(verzoek({...formulier,license_type:'A'}));assert.equal(res.status,400);assert.equal(inserts.length,0);assert.equal(mails.length,0);
+});
+test('bewaart de gekozen motorcategorie uit het schoolaanbod',async()=>{
+ aanbod=[{lesson_category_code:'A2',display_name:'Motor A2',is_active:true}];
+ const res=await POST(verzoek({...formulier,license_type:'A2'}));assert.equal(res.status,200);assert.equal(inserts[0].license_type,'A2');
+});
+test('een catalogusstoring of leeg aanbod levert geen standaard-autoinschrijving op',async()=>{
+ aanbod=[];assert.equal((await POST(verzoek(formulier))).status,400);
+ aanbodFout=Error('offline');assert.equal((await POST(verzoek(formulier))).status,503);assert.equal(inserts.length,0);assert.equal(mails.length,0);
+});
+test('een gesloten inschrijflink weigert ook een direct API-verzoek',async()=>{
+ schoolOpen=false;assert.equal((await POST(verzoek(formulier))).status,404);assert.equal(inserts.length,0);assert.equal(mails.length,0);
 });

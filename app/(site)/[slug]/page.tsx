@@ -1,3 +1,4 @@
+import { inschrijfCategorieen, type AangebodenCategorie } from '@/lib/register-categorieen';
 import { Metadata } from 'next';
 import RegistrationForm from '@/components/RegistrationForm';
 import ReferralCapture from '@/components/ReferralCapture';
@@ -14,6 +15,7 @@ type School = {
   phone: string;
   registration_slug: string;
   registration_enabled: boolean;
+  categorieen: AangebodenCategorie[];
 };
 
 async function getSchool(slug: string): Promise<School | null> {
@@ -35,7 +37,12 @@ async function getSchool(slug: string): Promise<School | null> {
 
   if (!res.ok) return null;
   const data: School[] = await res.json();
-  return data[0] ?? null;
+  const school = data[0];
+  if (!school) return null;
+  const aanbod = await fetch(`${supabaseUrl}/rest/v1/school_categories?school_id=eq.${encodeURIComponent(school.id)}&is_active=eq.true&select=lesson_category_code,display_name,is_active`, {
+    headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` }, next: { revalidate: 60 },
+  });
+  return { ...school, categorieen: aanbod.ok ? inschrijfCategorieen(await aanbod.json()) : [] };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -94,7 +101,8 @@ export default async function SchoolPage({ params }: Props) {
         </p>
 
         <ReferralCapture />
-        <RegistrationForm schoolId={school.id} schoolName={school.name} />
+        {school.categorieen.length > 0 ? <RegistrationForm schoolId={school.id} schoolName={school.name} categorieen={school.categorieen} /> :
+          <p role="status">De opleidingen zijn op dit moment niet beschikbaar. Neem contact op met je rijschool om je in te schrijven.</p>}
 
         <div className="divider" />
 
