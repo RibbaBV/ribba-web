@@ -116,6 +116,20 @@ export async function POST(request: NextRequest) {
     // documenten). Zie docs/handoff/leerling-voorwaarden-registratie.md in ribbaPro.
 
     const supabase = getSupabase();
+    // Get school info for notification email
+    const { data: school } = await supabase
+      .from('drivingschools')
+      .select('name, email, registration_enabled')
+      .eq('id', drivingschool_id)
+      .single();
+
+    if (!school || !school.registration_enabled) {
+      return NextResponse.json(
+        { error: 'Rijschool niet gevonden.' },
+        { status: 404 },
+      );
+    }
+
     // Ook server-side controleren: aangepaste of verouderde formulieren mogen
     // geen opleiding toevoegen die deze rijschool niet aanbiedt.
     const { data: aanbod, error: aanbodFout } = await supabase.from('school_categories')
@@ -150,20 +164,6 @@ export async function POST(request: NextRequest) {
       });
       const { error, status } = emailAlBekendAntwoord();
       return NextResponse.json({ error }, { status });
-    }
-
-    // Get school info for notification email
-    const { data: school } = await supabase
-      .from('drivingschools')
-      .select('name, email, registration_enabled')
-      .eq('id', drivingschool_id)
-      .single();
-
-    if (!school || !school.registration_enabled) {
-      return NextResponse.json(
-        { error: 'Rijschool niet gevonden.' },
-        { status: 404 },
-      );
     }
 
     const studentData = {

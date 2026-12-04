@@ -129,3 +129,15 @@ test('een catalogusstoring of leeg aanbod levert geen standaard-autoinschrijving
 test('een gesloten inschrijflink weigert ook een direct API-verzoek',async()=>{
  schoolOpen=false;assert.equal((await POST(verzoek(formulier))).status,404);assert.equal(inserts.length,0);assert.equal(mails.length,0);
 });
+
+for (const bekend of [false, true]) {
+  test(`gesloten school geeft hetzelfde antwoord voor ${bekend ? 'bekend' : 'onbekend'} adres`, async () => {
+    schoolOpen = false;
+    bestaand = bekend ? { id: 'stud-3', user_id: 'user-1', status: 'active' } : null;
+    const res = await POST(verzoek(formulier));
+    assert.deepEqual(res, { status: 404, body: { error: 'Rijschool niet gevonden.' } });
+    assert.equal(updates.length, 0);
+    assert.equal(inserts.length, 0);
+    assert.equal(mails.length, 0);
+  });
+}
