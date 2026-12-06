@@ -13,6 +13,7 @@ import { createClient } from '@supabase/supabase-js';
 export const DEELCODE_PATROON = /^[A-HJ-NP-Z2-9]{6}$/;
 
 export type Platform = 'ios' | 'android' | 'other';
+export type InviteKind = 'exam' | 'study' | 'general' | 'unknown';
 
 export function normaliseerDeelcode(ruw: unknown): string | null {
   if (typeof ruw !== 'string') return null;
@@ -36,8 +37,8 @@ export function platformUitUserAgent(ua: string | null | undefined): Platform {
 }
 
 /** De deeplink die de app opent als hij geïnstalleerd is (custom scheme). */
-export function appDeelLink(code: string, samen = false): string {
-  return `ribba://s/${code}${samen ? '?samen=1' : ''}`;
+export function appDeelLink(code: string, samen = false, examen = false): string {
+  return `ribba://s/${code}${samen ? '?samen=1' : examen ? '?examen=1' : ''}`;
 }
 
 export type OpeningResultaat = 'geteld' | 'bot' | 'onbekende_code' | 'fout';
@@ -45,7 +46,7 @@ export type OpeningResultaat = 'geteld' | 'bot' | 'onbekende_code' | 'fout';
 /** Het stukje database dat we nodig hebben; zo blijft het testbaar zonder netwerk. */
 export interface DeelketenDb {
   codeBestaat(code: string): Promise<boolean>;
-  telOpening(code: string, platform: Platform): Promise<void>;
+  telOpening(code: string, platform: Platform, kind: InviteKind): Promise<void>;
 }
 
 export function deelketenDb(): DeelketenDb {
@@ -61,8 +62,8 @@ export function deelketenDb(): DeelketenDb {
       if (error) throw error;
       return !!data;
     },
-    async telOpening(code, platform) {
-      const { error } = await supabase.from('learner_share_link_opens').insert({ code, platform });
+    async telOpening(code, platform, kind) {
+      const { error } = await supabase.from('learner_share_link_opens').insert({ code, platform, invite_kind: kind, surface: 'web' });
       if (error) throw error;
     },
   };
@@ -76,11 +77,12 @@ export async function registreerLinkOpening(
   code: string,
   userAgent: string | null | undefined,
   db: DeelketenDb,
+  kind: InviteKind = 'unknown',
 ): Promise<OpeningResultaat> {
   try {
     if (!(await db.codeBestaat(code))) return 'onbekende_code';
     if (isBotUserAgent(userAgent)) return 'bot';
-    await db.telOpening(code, platformUitUserAgent(userAgent));
+    await db.telOpening(code, platformUitUserAgent(userAgent), kind);
     return 'geteld';
   } catch (e) {
     console.error('deelketen: opening niet geteld', e instanceof Error ? e.message : e);

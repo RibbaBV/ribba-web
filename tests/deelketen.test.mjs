@@ -27,16 +27,17 @@ test('bots en linkpreviews tellen niet; een lege user-agent ook niet',()=>{
 test('de app-link gebruikt het eigen schema en het pad s/CODE',()=>{
  assert.equal(appDeelLink('K7M2PQ'),'ribba://s/K7M2PQ');
  assert.equal(appDeelLink('K7M2PQ',true),'ribba://s/K7M2PQ?samen=1');
+ assert.equal(appDeelLink('K7M2PQ',false,true),'ribba://s/K7M2PQ?examen=1');
 });
 function nepDb(bestaat,{faalt=false}={}){
  const geteld=[];
- return {geteld,db:{async codeBestaat(){if(faalt)throw new Error('db weg');return bestaat;},async telOpening(code,platform){geteld.push({code,platform});}}};
+ return {geteld,db:{async codeBestaat(){if(faalt)throw new Error('db weg');return bestaat;},async telOpening(code,platform,kind){geteld.push({code,platform,kind});}}};
 }
 test('een echte opening van een bestaande code wordt één keer geteld met platform',async()=>{
  const {db,geteld}=nepDb(true);
- assert.equal(await registreerLinkOpening('K7M2PQ',IPHONE,db),'geteld');
- assert.equal(await registreerLinkOpening('K7M2PQ',ANDROID,db),'geteld');
- assert.deepEqual(geteld,[{code:'K7M2PQ',platform:'ios'},{code:'K7M2PQ',platform:'android'}]);
+ assert.equal(await registreerLinkOpening('K7M2PQ',IPHONE,db,'exam'),'geteld');
+ assert.equal(await registreerLinkOpening('K7M2PQ',ANDROID,db,'study'),'geteld');
+ assert.deepEqual(geteld,[{code:'K7M2PQ',platform:'ios',kind:'exam'},{code:'K7M2PQ',platform:'android',kind:'study'}]);
 });
 test('onbekende code en bots schrijven niets',async()=>{
  const onbekend=nepDb(false);
