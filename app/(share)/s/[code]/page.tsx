@@ -62,7 +62,7 @@ export default async function DeelLinkPagina({ params, searchParams }: InvitePro
   const examen = uitnodiging === 'examen';
   const code = normaliseerDeelcode(ruw);
   const ua = (await headers()).get('user-agent');
-  const resultaat = code ? await registreerLinkOpening(code, ua, deelketenDb()) : 'onbekende_code';
+  const resultaat = code ? await registreerLinkOpening(code, ua, deelketenDb(), samen ? 'study' : examen ? 'exam' : 'general') : 'onbekende_code';
 
   if (!code || resultaat === 'onbekende_code') return <Neutraal />;
 
@@ -96,7 +96,7 @@ export default async function DeelLinkPagina({ params, searchParams }: InvitePro
           <GooglePlayBadge />
         </div>
         <p className="subtitle" style={{ marginTop: 24, fontSize: 13 }}>
-          Heb je de app al? {samen ? <OpenStudyInvite href={appDeelLink(code, true)} /> : <a href={appDeelLink(code)}>Open in de app</a>}
+          Heb je de app al? {samen ? <OpenStudyInvite href={appDeelLink(code, true)} /> : <a href={appDeelLink(code, false, examen)}>Open in de app</a>}
         </p>
       </div>
     </div>
