@@ -21,3 +21,13 @@ test('nieuwe MFA geeft nieuwe deadline; nieuwste geldige TOTP telt', () => {
   const value = { aal: 'aal2', amr: [{ method: 'totp', timestamp: sec - 50000 }, { method: 'totp', timestamp: sec }] };
   assert.equal(supportMfaDeadline(jwt(value), now), now + SUPPORT_MFA_MAX_AGE_SECONDS * 1000);
 });
+test('de termijn is 30 dagen: dag 29 mag, dag 30 niet', () => {
+  // Vaste getallen, niet afgeleid van de constante: wie de termijn wijzigt,
+  // moet deze test bewust mee wijzigen.
+  const day = 24 * 60 * 60;
+  assert.equal(SUPPORT_MFA_MAX_AGE_SECONDS, 2592000);
+  assert.equal(hasFreshSupportMfa(jwt(claims(sec - 9 * 60 * 60)), now), true);
+  assert.equal(hasFreshSupportMfa(jwt(claims(sec - 29 * day)), now), true);
+  assert.equal(hasFreshSupportMfa(jwt(claims(sec - 30 * day)), now), false);
+  assert.equal(hasFreshSupportMfa(jwt(claims(sec - 31 * day)), now), false);
+});

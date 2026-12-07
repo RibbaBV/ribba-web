@@ -55,7 +55,7 @@ test('PATCH gebruikt geverifieerde actor en genormaliseerde gegevens', async () 
   assert.deepEqual(writes()[0].args, { p_school_id: id, p_actor_id: 'verified-actor', p_expected: profile, p_changes: { iban: 'NL91ABNA0417164300' } });
 });
 test('zonder toegang of auditregistratie wordt niets gewijzigd', async () => {
-  for (const [opts, bearer, status] of [[{}, null, 401], [{}, jwt('aal1'), 403], [{}, jwt('aal2', 9*3600), 403], [{ staff: false }, jwt(), 403], [{ logError: { message: 'offline' } }, jwt(), 503]]) {
+  for (const [opts, bearer, status] of [[{}, null, 401], [{}, jwt('aal1'), 403], [{}, jwt('aal2', 30*24*3600), 403], [{ staff: false }, jwt(), 403], [{ logError: { message: 'offline' } }, jwt(), 503]]) {
     setup(opts);
     const res = await PATCH(request({ expected: profile, changes: { name: 'Nieuw' } }, bearer), ctx);
     assert.equal(res.status, status);
