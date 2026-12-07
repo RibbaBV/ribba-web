@@ -1,7 +1,7 @@
 'use client';
 // De inhoud van "Vandaag": drie bestaande, beveiligde bronnen naast elkaar.
 // Elk blok laadt en faalt los van de andere; een storing toont nooit een nul.
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
 import {attentionLabels,type GrowthDashboard} from '@/lib/owner-dashboard';
 import {dayLabel,stageLabels,type SignupWeeks} from '@/lib/owner-signups';
@@ -35,9 +35,10 @@ export default function Today({token,isCurrentToken}:{token:string;isCurrentToke
  const retry=()=>setAttempt(n=>n+1);
  // Blijft de pagina over middernacht open, dan is de nieuwste rij niet meer 'vandaag': opnieuw ophalen en tot die tijd de datum tonen.
  const [today,setToday]=useState(()=>amsterdamDay(Date.now()));
+ const shown=useRef(today);
  useEffect(()=>{
-  let known=amsterdamDay(Date.now());
-  const timer=window.setInterval(()=>{const next=amsterdamDay(Date.now());if(next===known)return;known=next;setToday(next);setAttempt(n=>n+1);},60_000);
+  // Vergelijk met de datum die op het scherm staat, niet met een tweede klokmeting.
+  const timer=window.setInterval(()=>{const next=amsterdamDay(Date.now());if(next===shown.current)return;shown.current=next;setToday(next);setAttempt(n=>n+1);},60_000);
   return()=>window.clearInterval(timer);
  },[]);
  const usage=useSource<UsageSummary>('/api/support/gebruikers?days=7',token,isCurrentToken,attempt);

@@ -53,7 +53,8 @@ export function recentSignups(signups: Signup[], capturedAt: string, days = 7): 
 
 /** Kon de bron van de terugkeercijfers worden gelezen? Zo niet, dan is een leeg cijfer een storing en geen gebrek aan historie. */
 export function returnSourceReady(states: Record<string, { status: string }> | undefined): boolean {
-  return states?.events?.status === 'ready';
+  // Zonder leesbare scholenlijst gooit het rapport alle events weg; dat is evengoed een storing.
+  return states?.events?.status === 'ready' && states?.schools?.status === 'ready';
 }
 
 export interface ReturnRate { percent: number; returned: number; active: number; fullDays: number }

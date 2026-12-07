@@ -70,8 +70,9 @@ test('terugkeer: onbekend blijft onbekend, nooit 0%', () => {
   assert.equal(returnRate(undefined), null);
   assert.equal(returnRate({ ...metric, current: null }), null);
   assert.equal(returnRate({ ...metric, denominator: 0 }), null);
-  assert.equal(returnSourceReady({ events: { status: 'ready' } }), true);
-  for (const states of [undefined, {}, { events: { status: 'unavailable' } }, { events: { status: 'truncated' } }]) assert.equal(returnSourceReady(states), false);
+  const ready = { status: 'ready' };
+  assert.equal(returnSourceReady({ events: ready, schools: ready }), true);
+  for (const states of [undefined, {}, { events: ready }, { events: { status: 'unavailable' }, schools: ready }, { events: { status: 'truncated' }, schools: ready }, { events: ready, schools: { status: 'unavailable' } }]) assert.equal(returnSourceReady(states), false);
   assert.deepEqual(returnRate({ ...metric, current: 0, numerator: 0 }), { percent: 0, returned: 0, active: 20, fullDays: 5 });
 });
 
