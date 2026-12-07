@@ -50,7 +50,7 @@ test('refresh vervangt het token; verlopen MFA en signout verbergen data', () =>
   const cleanup = SupportHarness();
   const fresh = session(); callback('SIGNED_IN', fresh);
   assert.deepEqual(values, [fresh.access_token, 'ok']);
-  const expired = session(8 * 3600); callback('TOKEN_REFRESHED', expired);
+  const expired = session(30 * 24 * 3600); callback('TOKEN_REFRESHED', expired);
   assert.deepEqual(values, [null, 'geen-toegang']);
   callback('MFA_CHALLENGE_VERIFIED', fresh);
   assert.equal(values[1], 'ok');
@@ -63,7 +63,7 @@ test('deadline werkt ook zonder auth-event, en unmount negeert late callbacks', 
   const cleanup = SupportHarness();
   const time = Date.now();
   callback('SIGNED_IN', session());
-  mock.method(Date, 'now', () => time + 8 * 3600 * 1000);
+  mock.method(Date, 'now', () => time + 30 * 24 * 3600 * 1000);
   tick();
   assert.deepEqual(values, [null, 'geen-toegang']);
   mock.restoreAll();

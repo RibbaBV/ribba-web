@@ -26,7 +26,7 @@ function setup(o={}){opts=o;calls=[];logs=[];client={auth:{getUser:async()=>({da
 function req(body={filter:defaultSelection,page:0},bearer=jwt(),url='https://ribba.test/api/support/gebruikers'){return {url,headers:new Headers(bearer?{authorization:`Bearer ${bearer}`}:{ }),json:async()=>body};}
 const reads=()=>calls.filter(c=>c.name.startsWith('owner_support_'));
 test('owner, fresh MFA and audit all required before summary or PII RPC',async()=>{
- for(const [o,token,status] of [[{},null,401],[{},jwt('aal1'),403],[{},jwt('aal2',9*3600),403],[{staff:false},jwt(),403],[{owner:false},jwt(),403],[{logError:{message:'offline'}},jwt(),503]]){
+ for(const [o,token,status] of [[{},null,401],[{},jwt('aal1'),403],[{},jwt('aal2',30*24*3600),403],[{staff:false},jwt(),403],[{owner:false},jwt(),403],[{logError:{message:'offline'}},jwt(),503]]){
   for(const method of [GET,POST]){setup(o);const r=await method(req(undefined,token));assert.equal(r.status,status);assert.equal(reads().length,0);}
  }
 });

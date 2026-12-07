@@ -18,7 +18,7 @@ test('conversion endpoint: anonymous, invalid session, missing/old MFA and non-o
  reset();assert.equal((await GET(request(null))).status,401);
  authenticated=false;assert.equal((await GET(request())).status,401);authenticated=true;
  assert.equal((await GET(request(token('aal1')))).status,403);
- assert.equal((await GET(request(token('aal2',8*60*60+1)))).status,403);
+ assert.equal((await GET(request(token('aal2',30*24*3600+1)))).status,403);
  staff=false;assert.equal((await GET(request())).status,403);staff=true;
  owner=false;assert.equal((await GET(request())).status,403);
  assert.equal(sourceCalls,0);assert.equal(reads,0);

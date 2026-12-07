@@ -1,6 +1,13 @@
 // Gedeelde MFA-termijn. Alleen de server mag hier toegang op baseren, nadat
 // getUser het token heeft geverifieerd; in de browser is dit uitsluitend UX.
-export const SUPPORT_MFA_MAX_AGE_SECONDS = 8 * 60 * 60;
+//
+// 30 dagen (besluit Onder, 7 december 2026; was 8 uur). De afweging is bewust:
+// wie een ingelogde browser in handen krijgt, heeft die hele periode toegang.
+// De termijn telt vanaf de laatste TOTP-code in déze browsersessie en schuift
+// niet mee met tokenverversing. Uitloggen beëindigt de sessie direct, en
+// `platform_staff.active = false` sluit iemand af ongeacht deze termijn.
+export const SUPPORT_MFA_MAX_AGE_DAYS = 30;
+export const SUPPORT_MFA_MAX_AGE_SECONDS = SUPPORT_MFA_MAX_AGE_DAYS * 24 * 60 * 60;
 
 /** Absolute deadline vanaf de laatste TOTP-verificatie, nooit vanaf tokenverversing. */
 export function supportMfaDeadline(token: string, now = Date.now()): number | null {
