@@ -13,7 +13,7 @@ const date=(value:string|null)=>value?new Date(value).toLocaleString('nl-NL',{da
 export default function LearnersPage(){
  const {token,status,isCurrentToken}=useSupportToken();
  return <Page><div>
-  <PageHeader eyebrow="Ribba · alleen eigenaar" title="Leerlinghulp en toestemming." subtitle="Help bij een onvolledig profiel, zoek een leerlingkaart en bekijk toestemming voor e-mail."/>
+  <PageHeader eyebrow="Ribba · alleen eigenaar" title="Leerling zoeken en hulp." subtitle="Zoek een leerlingkaart, help bij een onvolledig profiel en bekijk toestemming voor e-mail."/>
   {token?<AuthenticatedLearners token={token} isCurrentToken={isCurrentToken}/>:status==='laden'?<p role="status">Sessie controleren…</p>:<SignedOut/>}
  </div></Page>;
 }
