@@ -19,6 +19,7 @@ import type { School } from './school';
 import { getSupabase, useSupportToken } from './client';
 import { hasFreshSupportMfa } from '@/lib/support-session';
 import { kiesFactorpad, type Factoroptie } from '@/lib/support-factorkeuze';
+import { SUPPORT_HOME } from '@/lib/support-nav';
 
 type Fase = 'laden' | 'login' | 'geen-toegang' | 'tweefactor-instellen' | 'tweefactor-kiezen' | 'tweefactor-invoeren' | 'portaal';
 
@@ -168,7 +169,7 @@ export default function SupportPage() {
     }).then(async res => res.ok && (await res.json()).owner === true).then(owner => {
       if (controller.signal.aborted || !isCurrentToken(token)) return;
       setAfterLogin(false);
-      if (owner) router.replace('/support/dashboard');
+      if (owner) router.replace(SUPPORT_HOME);
     }).catch(() => {
       if (!controller.signal.aborted && isCurrentToken(token)) setAfterLogin(false);
     });

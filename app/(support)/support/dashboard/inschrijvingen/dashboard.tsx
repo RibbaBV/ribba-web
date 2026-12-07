@@ -76,6 +76,6 @@ function Months({data}:{data:SignupWeeks}){
   {zichtbaar.length>0&&<div className={local.legend}>{zichtbaar.map(([g,l])=><span key={g}><i className={local[`seg_${g}`]}/>{l}</span>)}</div>}
  </>;
 }
-function stageTone(s:SignupStage):Tone{
+export function stageTone(s:SignupStage):Tone{
  return s==='paying'?'ok':s==='trialing'?'info':s==='abandoned'||s==='stopped'?'bad':'neutral';
 }

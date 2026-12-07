@@ -2,6 +2,7 @@
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
 import {useSupportToken} from './client';
+import {SUPPORT_HOME} from '@/lib/support-nav';
 export default function OwnerDashboardLink(){
  const {token,isCurrentToken}=useSupportToken();
  const [allowedToken,setAllowedToken]=useState<string|null>(null);
@@ -14,5 +15,5 @@ export default function OwnerDashboardLink(){
    .catch(()=>{});
   return()=>controller.abort();
  },[token,isCurrentToken]);
- return token&&allowedToken===token?<Link href="/support/dashboard" style={{color:'var(--support-link, #a8ceff)'}}>Dashboard ↗</Link>:null;
+ return token&&allowedToken===token?<Link href={SUPPORT_HOME} style={{color:'var(--support-link, #a8ceff)'}}>Dashboard ↗</Link>:null;
 }

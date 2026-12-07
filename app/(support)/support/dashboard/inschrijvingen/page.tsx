@@ -10,7 +10,7 @@ export default function SignupsPage(){
  const {token,status,isCurrentToken}=useSupportToken();
  const [weeks,setWeeks]=useState<SignupWeekOption>(12);
  return <Page>
-  <PageHeader eyebrow="Ribba · alleen eigenaar" title="Inschrijvingen." subtitle="Welke rijscholen zich via de website inschreven, en hoeveel er klant werden."
+  <PageHeader eyebrow="Ribba · alleen eigenaar" title="Nieuwe aanmeldingen." subtitle="Welke rijscholen zich via de website inschreven, waar ze nu staan en hoeveel er klant werden."
    actions={token?<Segmented label="Periode" options={signupWeekOptions} value={weeks} onChange={setWeeks} format={w=>`${w} weken`}/>:undefined}/>
   {token?<AuthenticatedSignups token={token} weeks={weeks} isCurrentToken={isCurrentToken}/>:status==='laden'?<StateMessage>Sessie controleren…</StateMessage>:<SignedOut/>}
  </Page>;

@@ -67,6 +67,6 @@ test('pagina: reden verplicht vóór zoeken en openen; link in het eigenaarsmenu
   assert.match(page, /Reden voor inzage<input[^\n]*?minLength=\{10\}[^\n]*?required/);
   assert.match(page, /disabled=\{!redenOk\|\|query\.trim\(\)\.length<2/);
   assert.match(page, /disabled=\{!redenOk\} onClick=\{\(\)=>open\(r\.student_id\)\}/);
-  const shell = readFileSync('app/(support)/support/support-shell.tsx', 'utf8');
-  assert.match(shell, /href="\/support\/dashboard\/tegoed"[^>]*>Tegoed<\/Link>/);
+  const nav = readFileSync('lib/support-nav.ts', 'utf8');
+  assert.match(nav, /href: '\/support\/dashboard\/tegoed', label: 'Tegoed'/);
 });

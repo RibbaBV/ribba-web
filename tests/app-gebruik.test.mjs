@@ -48,7 +48,7 @@ test('route: via de supportpoort, niveau 0, met logregel en zonder eigenaarbeper
 
 test('de pagina is bereikbaar vanuit het rijscholenoverzicht en de eigenaarzijbalk', () => {
   assert.match(readFileSync('app/(support)/support/school-overview.tsx', 'utf8'), /href="\/support\/gebruik"/);
-  assert.match(readFileSync('app/(support)/support/support-shell.tsx', 'utf8'), /href="\/support\/gebruik"/);
+  assert.match(readFileSync('lib/support-nav.ts', 'utf8'), /href: '\/support\/gebruik'/);
 });
 
 test('zonder sessie: een inlogknop, geen doodlopend scherm (zoals #138)', () => {

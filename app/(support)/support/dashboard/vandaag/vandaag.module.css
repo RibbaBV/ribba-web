@@ -1,0 +1,6 @@
+.right{text-align:right!important}
+.more{color:var(--support-link,#a8ceff);font-size:13px;text-decoration:none;white-space:nowrap}
+.more:hover{text-decoration:underline}
+.day{font-weight:500;color:var(--support-text);white-space:nowrap}
+.unknown{color:var(--support-muted);font-weight:400;font-size:12px}
+.refresh{display:flex;justify-content:flex-end;margin:20px 0 0}
