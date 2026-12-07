@@ -24,7 +24,7 @@ export type SessieStatus = 'laden' | 'ok' | 'geen-toegang';
 
 /**
  * Geeft het access token terug, maar alleen als de tweede factor in deze
- * sessie daadwerkelijk én maximaal acht uur geleden is gebruikt (aal2).
+ * sessie daadwerkelijk én maximaal 30 dagen geleden is gebruikt (aal2).
  *
  * Dit is gemak, geen beveiliging: de API controleert aal2 en de MFA-tijd zelf. Deze
  * hook voorkomt alleen dat je een leeg scherm met een 403 te zien krijgt.

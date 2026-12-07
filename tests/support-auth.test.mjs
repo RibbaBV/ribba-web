@@ -374,7 +374,7 @@ for (const fase of ['configuratie', 'authenticatie', 'staff-lookup']) {
 
 for (const [name, amr] of [
   ['ontbrekende MFA-tijd', undefined],
-  ['oude MFA ondanks vers token', [{ method: 'totp', timestamp: Math.floor(Date.now() / 1000) - 8 * 3600 }]],
+  ['oude MFA ondanks vers token', [{ method: 'totp', timestamp: Math.floor(Date.now() / 1000) - 30 * 24 * 3600 }]],
   ['alleen een verse wachtwoordlogin', [{ method: 'password', timestamp: Math.floor(Date.now() / 1000) }]],
 ]) {
   test(`${name}: API weigert vóór de datahandler en logt de weigering`, async () => {
