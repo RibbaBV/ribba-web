@@ -5,7 +5,7 @@ import {useEffect,useState} from 'react';
 import Link from 'next/link';
 import {Kpi,Kpis,Note,Panel,StateMessage} from '../../ui/kit';
 import type {ConversionReport} from '@/lib/conversion-metrics';
-import {returnRate} from '@/lib/support-today';
+import {returnRate,returnSourceReady} from '@/lib/support-today';
 
 const percent=(value:number)=>`${value.toLocaleString('nl-NL',{maximumFractionDigits:1})}%`;
 
@@ -26,7 +26,8 @@ export default function ReturnPanel({token,isCurrentToken,days,refreshTrigger}:{
  const cards=[['retention1','Komt de volgende dag terug'],['retention7','Komt na een week terug']] as const;
  return <Panel id="terugkeer" title="Komen leerlingen terug?" note={`Van de leerlingen die op een dag de app gebruikten: hoeveel deden dat later opnieuw. Laatste ${days} dagen.`}
   actions={<Link href="/support/gebruik" style={{color:'var(--support-link, #a8ceff)',fontSize:13}}>Alle conversiecijfers →</Link>}>
-  {!data?<StateMessage error={current?.error} onRetry={()=>setAttempt(n=>n+1)}>Terugkeer laden…</StateMessage>:<>
+  {!data?<StateMessage error={current?.error} onRetry={()=>setAttempt(n=>n+1)}>Terugkeer laden…</StateMessage>
+  :!returnSourceReady(data.quality?.sourceStates)?<StateMessage error="De appmetingen konden niet volledig worden gelezen. Er wordt geen terugkeer getoond." onRetry={()=>setAttempt(n=>n+1)}/>:<>
    <Kpis columns={2}>{cards.map(([id,label])=>{
     const rate=returnRate(data.metrics.find(metric=>metric.id===id));
     return <Kpi key={id} label={label} value={rate?percent(rate.percent):'—'} tone={rate?'ok':undefined}

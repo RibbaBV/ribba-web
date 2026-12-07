@@ -24,15 +24,21 @@ const none: NewLearners = { withSchool: 0, withoutSchool: 0, unknown: 0, total: 
  * De nieuwste dag is vandaag; `limit` begrenst de periode tot de nieuwste dagen.
  * Zonder dagen is er geen meting en geven we null terug, nooit nul.
  */
-export function newLearners(days: UsageDay[], limit = Infinity): { today: NewLearners; period: NewLearners; days: number } | null {
+export function newLearners(days: UsageDay[], limit = Infinity): { latestDay: string; today: NewLearners; period: NewLearners; days: number } | null {
   if (!days.length) return null;
   const sorted = [...days].sort((a, b) => b.day.localeCompare(a.day)).slice(0, limit);
-  return { today: count(sorted[0]), period: sorted.map(count).reduce(add, none), days: sorted.length };
+  return { latestDay: sorted[0].day, today: count(sorted[0]), period: sorted.map(count).reduce(add, none), days: sorted.length };
 }
 
 /** Per dag, nieuwste eerst, voor de tabel op Vandaag. */
 export function newLearnerRows(days: UsageDay[], limit = 7): ({ day: string } & NewLearners)[] {
   return [...days].sort((a, b) => b.day.localeCompare(a.day)).slice(0, limit).map(day => ({ day: day.day, ...count(day) }));
+}
+
+/** Alle inschrijvingen, nieuwste eerst; ongeldige datums achteraan. De volgorde van de bron is geen contract. */
+export function newestSignups(signups: Signup[]): Signup[] {
+  const at = (signup: Signup) => { const time = Date.parse(signup.created_at); return Number.isFinite(time) ? time : -Infinity; };
+  return [...signups].sort((a, b) => at(b) - at(a));
 }
 
 /** Website-inschrijvingen van rijscholen in de laatste `days` dagen vóór het meetmoment, nieuwste eerst. */
@@ -43,6 +49,11 @@ export function recentSignups(signups: Signup[], capturedAt: string, days = 7): 
   return signups
     .filter(signup => { const at = Date.parse(signup.created_at); return Number.isFinite(at) && at > start && at <= end; })
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+}
+
+/** Kon de bron van de terugkeercijfers worden gelezen? Zo niet, dan is een leeg cijfer een storing en geen gebrek aan historie. */
+export function returnSourceReady(states: Record<string, { status: string }> | undefined): boolean {
+  return states?.events?.status === 'ready';
 }
 
 export interface ReturnRate { percent: number; returned: number; active: number; fullDays: number }

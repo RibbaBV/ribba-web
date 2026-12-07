@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { SUPPORT_HOME, supportNav, supportNavKey, supportSectionHref } from '../lib/support-nav.ts';
-import { newLearners, newLearnerRows, recentSignups, returnRate } from '../lib/support-today.ts';
+import { newLearners, newLearnerRows, newestSignups, recentSignups, returnRate, returnSourceReady } from '../lib/support-today.ts';
 
 const day = (d, w, wo, u = 0) => ({ day: d, measured: true, new_with_school: w, new_without_school: wo, new_unknown: u, new_school_users: 9, active_with_school: 9, active_without_school: 9, active_school_users: 9, active_parents: 9 });
 
@@ -47,6 +47,7 @@ test('nieuwe leerlingen: vandaag is de nieuwste dag, periode telt alle dagen op'
   assert.deepEqual(result.today, { withSchool: 3, withoutSchool: 4, unknown: 1, total: 8 });
   assert.deepEqual(result.period, { withSchool: 4, withoutSchool: 11, unknown: 1, total: 16 });
   assert.equal(result.days, 3);
+  assert.equal(result.latestDay, '2026-12-07');
   assert.equal(newLearners([]), null, 'geen dagen is onbekend, geen nul');
   assert.deepEqual(newLearners([day('2026-12-05', 1, 2), day('2026-12-07', 3, 4, 1), day('2026-12-06', 0, 5)], 2).period, { withSchool: 3, withoutSchool: 9, unknown: 1, total: 13 });
   assert.deepEqual(newLearnerRows([day('2026-12-05', 1, 2), day('2026-12-07', 3, 4, 1), day('2026-12-06', 0, 5)], 2).map(r => [r.day, r.total]), [['2026-12-07', 8], ['2026-12-06', 5]]);
@@ -58,6 +59,9 @@ test('nieuwe rijscholen: alleen inschrijvingen binnen het venster, nieuwste eers
   const rows = recentSignups([s('2026-11-30T19:59:59Z', 'te oud'), s('2026-12-01T08:00:00Z', 'B'), s('2026-12-07T09:00:00Z', 'A'), s('2026-12-08T09:00:00Z', 'toekomst'), s('kapot', 'ongeldig')], at, 7);
   assert.deepEqual(rows.map(r => r.name), ['A', 'B']);
   assert.deepEqual(recentSignups([s(at, 'x')], 'geen datum'), []);
+  const input = [s('2026-12-01T08:00:00Z', 'oud'), s('kapot', 'ongeldig'), s('2026-12-07T09:00:00Z', 'nieuw')];
+  assert.deepEqual(newestSignups(input).map(r => r.name), ['nieuw', 'oud', 'ongeldig']);
+  assert.equal(input[0].name, 'oud', 'de bronlijst blijft ongewijzigd');
 });
 
 test('terugkeer: onbekend blijft onbekend, nooit 0%', () => {
@@ -66,6 +70,8 @@ test('terugkeer: onbekend blijft onbekend, nooit 0%', () => {
   assert.equal(returnRate(undefined), null);
   assert.equal(returnRate({ ...metric, current: null }), null);
   assert.equal(returnRate({ ...metric, denominator: 0 }), null);
+  assert.equal(returnSourceReady({ events: { status: 'ready' } }), true);
+  for (const states of [undefined, {}, { events: { status: 'unavailable' } }, { events: { status: 'truncated' } }]) assert.equal(returnSourceReady(states), false);
   assert.deepEqual(returnRate({ ...metric, current: 0, numerator: 0 }), { percent: 0, returned: 0, active: 20, fullDays: 5 });
 });
 
@@ -75,8 +81,12 @@ test('schermen: startpagina na inloggen, leerlingtab en bestaande links', () => 
   assert.match(overview, /Nieuw zonder rijschool/);
   assert.match(overview, /Nieuw met rijschool/);
   assert.match(overview, /<ReturnPanel /);
+  assert.match(overview, /summary\.days===days\?newLearners/, 'kerncijfers horen bij hun eigen periode');
+  assert.match(readFileSync('app/(support)/support/dashboard/gebruikers/return-panel.tsx', 'utf8'), /returnSourceReady\(/);
   // Persoonsgegevens blijven achter een expliciete aanvraag; Vandaag vraagt ze nooit op.
   const today = readFileSync('app/(support)/support/dashboard/vandaag/today-view.tsx', 'utf8');
   assert.doesNotMatch(today, /method:\s*'POST'/);
+  assert.match(today, /row\.day===today\?'Vandaag'/);
+  assert.match(today, /newestSignups\(signups\.data\.signups\)\.slice/);
   assert.doesNotMatch(today, /api\/support\/dashboard\/learners/);
 });

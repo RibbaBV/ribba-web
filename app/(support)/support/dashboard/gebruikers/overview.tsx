@@ -18,7 +18,7 @@ export default function Overview({token,isCurrentToken,view='leerlingen'}:{token
  const [refresh,setRefresh]=useState(0);
  const [analyticsRefresh,setAnalyticsRefresh]=useState(0);
  const [now,setNow]=useState(0);
- const [summary,setSummary]=useState<Result<UsageSummary>>({});
+ const [summary,setSummary]=useState<Result<UsageSummary>&{days?:number}>({});
  const [selection,setSelection]=useState<UserSelection>({...defaultSelection});
  const [request,setRequest]=useState<Request|null>(null);
  const [list,setList]=useState<{request:Request;result:Result<UsageUsers>}|null>(null);
@@ -34,7 +34,7 @@ export default function Overview({token,isCurrentToken,view='leerlingen'}:{token
   const controller=new AbortController();
   void fetch(`/api/support/gebruikers?days=${days}`,{headers:{Authorization:`Bearer ${token}`},cache:'no-store',signal:controller.signal})
   .then(async response=>{const body=await response.json();if(!response.ok)throw new Error(body.error??'Laden mislukt.');return body as UsageSummary;})
-  .then(data=>{if(!controller.signal.aborted&&isCurrentToken(token)){setSummary({data});setNow(Date.now());}})
+  .then(data=>{if(!controller.signal.aborted&&isCurrentToken(token)){setSummary({data,days});setNow(Date.now());}})
   .catch(error=>{if(!controller.signal.aborted&&isCurrentToken(token))setSummary(previous=>({...previous,error:error instanceof Error?error.message:'Geen verbinding.'}));});
   return()=>controller.abort();
  },[token,isCurrentToken,days,refresh]);
@@ -49,7 +49,9 @@ export default function Overview({token,isCurrentToken,view='leerlingen'}:{token
  },[request,token,isCurrentToken,refresh]);
  const data=summary.data;
  const current=list?.request===request?list.result:null;
- const fresh=data?newLearners(data.days):null;
+ // Kerncijfers horen bij de periode waarvoor ze zijn opgehaald; tijdens of na een mislukte periodewissel tonen we een streepje.
+ const fresh=data&&summary.days===days?newLearners(data.days):null;
+ const pending=!!data&&summary.days!==days;
  const stale=!!summary.error||!!data&&usageIsStale(data.captured_at,now);
  function open(patch:Partial<UserSelection>){
   const filter={...defaultSelection,...patch};setSelection(filter);setList(null);setRequest({filter,page:0});
@@ -67,7 +69,7 @@ export default function Overview({token,isCurrentToken,view='leerlingen'}:{token
  <PosthogSummary token={token} isCurrentToken={isCurrentToken} days={days} refreshTrigger={analyticsRefresh}/>
  <SchoolAccounts token={token} isCurrentToken={isCurrentToken} refreshTrigger={refresh}/>
  </>:<>
- <Kpis><Kpi label="Nieuwe leerlingen vandaag" value={fresh?fresh.today.total:'—'} note={fresh?`${fresh.today.withoutSchool} zonder rijschool · ${fresh.today.withSchool} met rijschool`:'Nog geen dagcijfers'}/>
+ <Kpis><Kpi label="Nieuwe leerlingen vandaag" value={fresh?fresh.today.total:'—'} note={fresh?`${fresh.today.withoutSchool} zonder rijschool · ${fresh.today.withSchool} met rijschool`:pending?'Deze periode wordt geladen of is niet beschikbaar':'Nog geen dagcijfers'}/>
  <Kpi label={`Nieuw zonder rijschool · ${days} dagen`} value={fresh?fresh.period.withoutSchool:'—'} tone={fresh?'info':undefined} note="Zelf aangemeld, nog geen rijschool"/>
  <Kpi label={`Nieuw met rijschool · ${days} dagen`} value={fresh?fresh.period.withSchool:'—'} note="Bij aanmelding gekoppeld aan een rijschool"/>
  <Kpi label="Leerlingen in totaal" value={data.totals.learners} note={`${data.totals.without_school} zonder · ${data.totals.with_school} met actieve rijschool`}/></Kpis>

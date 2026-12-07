@@ -6,7 +6,8 @@ import Link from 'next/link';
 import {attentionLabels,type GrowthDashboard} from '@/lib/owner-dashboard';
 import {dayLabel,stageLabels,type SignupWeeks} from '@/lib/owner-signups';
 import {usageDate,type UsageSummary} from '@/lib/support-usage';
-import {newLearnerRows,newLearners,recentSignups} from '@/lib/support-today';
+import {newLearnerRows,newLearners,newestSignups,recentSignups} from '@/lib/support-today';
+import {amsterdamDay} from '@/lib/conversion-metrics';
 import {stageTone} from '../inschrijvingen/dashboard';
 import {Banner,Button,Empty,Footer,Grid,Kpi,Kpis,Note,Panel,Pill,Row,Rows,StateMessage,kit} from '../../ui/kit';
 import local from './vandaag.module.css';
@@ -32,6 +33,13 @@ function useSource<T>(url:string,token:string,isCurrentToken:(token:string)=>boo
 export default function Today({token,isCurrentToken}:{token:string;isCurrentToken:(token:string)=>boolean}){
  const [attempt,setAttempt]=useState(0);
  const retry=()=>setAttempt(n=>n+1);
+ // Blijft de pagina over middernacht open, dan is de nieuwste rij niet meer 'vandaag': opnieuw ophalen en tot die tijd de datum tonen.
+ const [today,setToday]=useState(()=>amsterdamDay(Date.now()));
+ useEffect(()=>{
+  let known=amsterdamDay(Date.now());
+  const timer=window.setInterval(()=>{const next=amsterdamDay(Date.now());if(next===known)return;known=next;setToday(next);setAttempt(n=>n+1);},60_000);
+  return()=>window.clearInterval(timer);
+ },[]);
  const usage=useSource<UsageSummary>('/api/support/gebruikers?days=7',token,isCurrentToken,attempt);
  const growth=useSource<GrowthDashboard|{status:'collecting'}>('/api/support/dashboard?days=7',token,isCurrentToken,attempt);
  const signups=useSource<SignupWeeks>('/api/support/dashboard/signups?weeks=4',token,isCurrentToken,attempt);
@@ -47,7 +55,7 @@ export default function Today({token,isCurrentToken}:{token:string;isCurrentToke
  return <>
   {schools&&schools.attention.length>0&&<Banner tone="warn">{schools.attention.length===1?'1 rijschool heeft':`${schools.attention.length} rijscholen hebben`} aandacht nodig.</Banner>}
   <Kpis>
-   <Kpi label="Nieuwe leerlingen vandaag" value={learners?learners.today.total:'—'}
+   <Kpi label={!learners||learners.latestDay===today?'Nieuwe leerlingen vandaag':`Nieuwe leerlingen · ${day(learners.latestDay)}`} value={learners?learners.today.total:'—'}
     note={learners?`${learners.today.withoutSchool} zonder rijschool · ${learners.today.withSchool} met rijschool`:waiting(usage)??'Nog geen dagcijfers'}/>
    <Kpi label="Zonder rijschool · 7 dagen" value={learners?learners.period.withoutSchool:'—'} tone={learners?'info':undefined}
     note={learners?'Nieuwe leerlingen die zich zelf aanmeldden':waiting(usage)??'Nog geen dagcijfers'}/>
@@ -65,7 +73,7 @@ export default function Today({token,isCurrentToken}:{token:string;isCurrentToke
     :rows.length===0?<Empty>Er zijn nog geen dagcijfers beschikbaar.</Empty>
     :<div className={kit.tableWrap}><table className={kit.table}>
       <thead><tr><th scope="col">Dag</th><th scope="col" className={local.right}>Zonder rijschool</th><th scope="col" className={local.right}>Met rijschool</th><th scope="col" className={local.right}>Totaal</th></tr></thead>
-      <tbody>{rows.map((row,i)=><tr key={row.day}><th scope="row" className={local.day}>{i===0?'Vandaag':day(row.day)}</th>
+      <tbody>{rows.map(row=><tr key={row.day}><th scope="row" className={local.day}>{row.day===today?'Vandaag':day(row.day)}</th>
        <td className={kit.num}>{row.withoutSchool}</td><td className={kit.num}>{row.withSchool}</td>
        <td className={kit.num}><strong>{row.total}</strong>{row.unknown>0&&<span className={local.unknown}> · {row.unknown} onbekend</span>}</td></tr>)}</tbody>
      </table></div>}
@@ -85,7 +93,7 @@ export default function Today({token,isCurrentToken}:{token:string;isCurrentToke
     actions={<Link className={local.more} href="/support/dashboard/inschrijvingen">Alle aanmeldingen →</Link>}>
     {!signups?<StateMessage>Inschrijvingen laden…</StateMessage>:signups.error?<StateMessage error={signups.error} onRetry={retry}/>
     :!signups.data||signups.data.signups.length===0?<Empty>Geen inschrijvingen in de laatste 4 weken.</Empty>
-    :<><Rows>{signups.data.signups.slice(0,8).map(signup=><Row key={`${signup.created_at}:${signup.name}`} title={signup.name} sub={signup.city??undefined}
+    :<><Rows>{newestSignups(signups.data.signups).slice(0,8).map(signup=><Row key={`${signup.created_at}:${signup.name}`} title={signup.name} sub={signup.city??undefined}
        meta={<time dateTime={signup.created_at}>{dayLabel(signup.created_at)}</time>} end={<Pill tone={stageTone(signup.stage)}>{stageLabels[signup.stage]}</Pill>}/>)}</Rows>
       {signups.data.signups.length>8&&<Note>{signups.data.signups.length-8} eerdere inschrijvingen staan bij Alle aanmeldingen.</Note>}</>}
    </Panel>
