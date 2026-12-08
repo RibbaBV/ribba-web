@@ -2,7 +2,7 @@
 // 2026). Met de app geïnstalleerd opent iOS de app via de AASA (/s/*) en komt
 // een vriend hier nooit; Android pas na de store-build met pathPrefix /s
 // (ribbaPro werkitem A10). Zonder app: de code groot, stores, en de uitleg
-// dat de code bij het aanmaken van het account hoort. Elke echte opening
+// dat je na het installeren deze link opnieuw opent. Elke echte opening
 // wordt geteld (zie lib/deelketen.ts); een onbekende code toont een neutrale
 // pagina en telt niets.
 import OpenStudyInvite from './OpenStudyInvite';
@@ -88,7 +88,9 @@ export default async function DeelLinkPagina({ params, searchParams }: InvitePro
             >
               {code}
             </p>
-            <p className="subtitle">Vul deze code in bij het aanmaken van je account in de app.</p>
+            {/* 8 dec 2026: de app heeft geen codeveld (inlogscherm bewust eenvoudig,
+                ribbaPro 04b120cce). De code komt alleen binnen via "Open in de app". */}
+            <p className="subtitle">Na het installeren: open deze link opnieuw en tik op Open in de app.</p>
           </>
         )}
         <div style={{ display: 'flex', gap: 12, justifyContent: 'center', marginTop: 24, flexWrap: 'wrap' }}>
