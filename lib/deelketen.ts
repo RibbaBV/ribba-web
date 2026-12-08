@@ -8,6 +8,7 @@
 // op welk platform, en de telling wegschrijven. Wat ze bewust niet doet:
 // IP-adres, volledige user-agent of iets anders over de bezoeker bewaren.
 import { createClient } from '@supabase/supabase-js';
+import { PLAY_STORE_URL } from '@/lib/app-links';
 
 /** Zes tekens zonder 0/O/1/I, exact het patroon van de CHECK in de database. */
 export const DEELCODE_PATROON = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -39,6 +40,16 @@ export function platformUitUserAgent(ua: string | null | undefined): Platform {
 /** De deeplink die de app opent als hij geïnstalleerd is (custom scheme). */
 export function appDeelLink(code: string, samen = false, examen = false): string {
   return `ribba://s/${code}${samen ? '?samen=1' : examen ? '?examen=1' : ''}`;
+}
+
+/**
+ * Google Play-link die de deelcode meegeeft aan de app (install referrer).
+ * De app (ribbaPro src/lib/deelcodeInstallatie.ts) leest `ribba_deelcode` en
+ * `ribba_examen` bij de eerste start.
+ */
+export function playStoreDeelLink(code: string, examen = false): string {
+  const referrer = `ribba_deelcode=${code}${examen ? '&ribba_examen=1' : ''}`;
+  return `${PLAY_STORE_URL}&referrer=${encodeURIComponent(referrer)}`;
 }
 
 export type OpeningResultaat = 'geteld' | 'bot' | 'onbekende_code' | 'fout';
