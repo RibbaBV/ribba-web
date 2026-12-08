@@ -58,3 +58,10 @@ test('de AASA geeft /s/* aan de app, naast de bestaande paden',()=>{
  assert.equal(s.exclude,undefined,'/s/* mag niet uitgesloten zijn');
  assert.ok(paden.some(c=>c['/']==='/join/*'),'bestaande paden blijven staan');
 });
+test('de pagina belooft geen codeveld in de app: de code gaat alleen mee via Open in de app',()=>{
+ // 8 dec 2026: het inlogscherm van de app heeft bewust geen codeveld (ribbaPro 04b120cce).
+ const pagina=readFileSync(new URL('../app/(share)/s/[code]/page.tsx',import.meta.url),'utf8');
+ assert.doesNotMatch(pagina,/Vul deze code in/);
+ assert.match(pagina,/Na het installeren: open deze link opnieuw en tik op Open in de app\./);
+ assert.match(pagina,/>Open in de app<\/a>/);
+});
