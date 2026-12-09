@@ -3,7 +3,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {appDeelLink,isBotUserAgent,normaliseerDeelcode,platformUitUserAgent,registreerLinkOpening} from '../lib/deelketen.ts';
+import {appDeelLink,isBotUserAgent,normaliseerDeelcode,platformUitUserAgent,playStoreDeelLink,registreerLinkOpening} from '../lib/deelketen.ts';
 
 const IPHONE='Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
 const ANDROID='Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36';
@@ -63,5 +63,22 @@ test('de pagina belooft geen codeveld in de app: de code gaat alleen mee via Ope
  const pagina=readFileSync(new URL('../app/(share)/s/[code]/page.tsx',import.meta.url),'utf8');
  assert.doesNotMatch(pagina,/Vul deze code in/);
  assert.match(pagina,/Na het installeren: open deze link opnieuw en tik op Open in de app\./);
- assert.match(pagina,/>Open in de app<\/a>/);
+ assert.match(pagina,/className="btn-primary"[^>]*>Open in de app<\/a>/);
+});
+test('Open in de app is een echte knop, ook voor studiemaatjes',()=>{
+ const pagina=readFileSync(new URL('../app/(share)/s/[code]/page.tsx',import.meta.url),'utf8');
+ assert.match(pagina,/<OpenStudyInvite[^>]*className="btn-primary"/);
+});
+test('de Play-link geeft de deelcode mee aan de app',()=>{
+ const algemeen=new URL(playStoreDeelLink('K7M2PQ'));
+ assert.equal(algemeen.searchParams.get('id'),'app.ribba.pro');
+ assert.equal(algemeen.searchParams.get('referrer'),'ribba_deelcode=K7M2PQ');
+ const examen=new URLSearchParams(new URL(playStoreDeelLink('K7M2PQ',true)).searchParams.get('referrer'));
+ assert.equal(examen.get('ribba_deelcode'),'K7M2PQ');
+ assert.equal(examen.get('ribba_examen'),'1');
+});
+test('de examenpreview vraagt om inloggen, niet om bevestigen',()=>{
+ const pagina=readFileSync(new URL('../app/(share)/s/[code]/page.tsx',import.meta.url),'utf8');
+ assert.doesNotMatch(pagina,/bevestig je e-mailadres/);
+ assert.match(pagina,/log in via de mail of met Google\/Apple/);
 });

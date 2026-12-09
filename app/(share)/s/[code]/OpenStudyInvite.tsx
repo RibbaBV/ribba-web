@@ -7,9 +7,9 @@ function subscribe(notify: () => void) {
   return () => window.removeEventListener('hashchange', notify);
 }
 
-export default function OpenStudyInvite({ href }: { href: string }) {
+export default function OpenStudyInvite({ href, className }: { href: string; className?: string }) {
   const hash = useSyncExternalStore(subscribe, () => window.location.hash, () => '');
   const ticket = new URLSearchParams(hash.slice(1)).get('uitnodiging');
   const valid = ticket && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(ticket);
-  return <a href={valid ? href + '#uitnodiging=' + ticket : href}>Open in de app</a>;
+  return <a href={valid ? href + '#uitnodiging=' + ticket : href} className={className} style={className ? { marginTop: 10 } : undefined}>Open in de app</a>;
 }

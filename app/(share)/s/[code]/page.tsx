@@ -10,7 +10,7 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import RibbaLogo from '@/app/components/RibbaLogo';
 import { AppStoreBadge, GooglePlayBadge } from '@/app/components/StoreBadges';
-import { appDeelLink, deelketenDb, normaliseerDeelcode, registreerLinkOpening } from '@/lib/deelketen';
+import { appDeelLink, deelketenDb, normaliseerDeelcode, playStoreDeelLink, registreerLinkOpening } from '@/lib/deelketen';
 
 export const dynamic = 'force-dynamic';
 type InviteProps = {
@@ -32,7 +32,7 @@ const preview = {
   },
   examen: {
     title: 'Allebei 1 extra gratis oefenexamen',
-    description: 'Nieuw bij Ribba? Meld je aan via deze link en bevestig je e-mailadres. Dan krijgen jij en je vriend allebei een extra oefenexamen.',
+    description: 'Nieuw bij Ribba? Meld je aan via deze link en log in via de mail of met Google/Apple. Dan krijgen jij en je vriend allebei een extra oefenexamen.',
     bestand: 'oefenexamen-deelpreview.jpg',
     alt: 'Bij Ribba krijgen jij en je vriend allebei 1 extra gratis oefenexamen.',
   },
@@ -95,11 +95,14 @@ export default async function DeelLinkPagina({ params, searchParams }: InvitePro
         )}
         <div style={{ display: 'flex', gap: 12, justifyContent: 'center', marginTop: 24, flexWrap: 'wrap' }}>
           <AppStoreBadge />
-          <GooglePlayBadge />
+          {/* Android: de Play Store geeft de code mee aan de app (install referrer, 8 dec 2026). */}
+          <GooglePlayBadge href={samen ? undefined : playStoreDeelLink(code, examen)} />
         </div>
-        <p className="subtitle" style={{ marginTop: 24, fontSize: 13 }}>
-          Heb je de app al? {samen ? <OpenStudyInvite href={appDeelLink(code, true)} /> : <a href={appDeelLink(code, false, examen)}>Open in de app</a>}
-        </p>
+        {/* 8 dec 2026: een echte knop i.p.v. een klein linkje — dit is de route waarlangs de code de app bereikt. */}
+        <p className="subtitle" style={{ marginTop: 28, marginBottom: 0, fontSize: 14 }}>Heb je de app al?</p>
+        {samen
+          ? <OpenStudyInvite href={appDeelLink(code, true)} className="btn-primary" />
+          : <a href={appDeelLink(code, false, examen)} className="btn-primary" style={{ marginTop: 10 }}>Open in de app</a>}
       </div>
     </div>
   );

@@ -65,10 +65,10 @@ export function AppStoreBadge({ height = 44 }: BadgeProps) {
   );
 }
 
-export function GooglePlayBadge({ height = 44 }: BadgeProps) {
+export function GooglePlayBadge({ height = 44, href = PLAY_STORE_URL }: BadgeProps & { href?: string }) {
   return (
     <a
-      href={PLAY_STORE_URL}
+      href={href}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Ontdek in Google Play"
