@@ -3,39 +3,46 @@
 import { FormEvent, useState } from 'react';
 
 interface MessageComposerProps {
-  onSend: (body: string) => Promise<boolean>;
+  onSend: (body: string) => Promise<boolean | 'blocked' | 'unavailable'>;
 }
 
 export default function MessageComposer({ onSend }: MessageComposerProps) {
   const [value, setValue] = useState('');
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [error, setError] = useState('');
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     const body = value.trim();
     if (!body || busy) return;
     setBusy(true);
-    setFailed(false);
-    const ok = await onSend(body);
+    setError('');
+    const result = await onSend(body).catch(() => false);
     setBusy(false);
-    if (ok) {
+    if (result === true) {
       setValue('');
+    } else if (result === 'blocked') {
+      setError('Je bericht is niet verstuurd. Pas de tekst aan.');
+    } else if (result === 'unavailable') {
+      setError('Je bericht is niet verstuurd. Probeer het over een paar minuten opnieuw.');
     } else {
-      // Bericht blijft in het veld staan — geen verlies van getypte tekst.
-      setFailed(true);
+      setError('We konden de verzending niet bevestigen. Controleer het gesprek voordat je het opnieuw probeert.');
     }
   }
 
   return (
     <form className="chat-composer" onSubmit={handleSubmit}>
-      {failed && (
-        <div className="alert-error" role="alert">Versturen mislukt. Probeer het opnieuw.</div>
+      {error && (
+        <div className="alert-error" role="alert">{error}</div>
       )}
       <div className="chat-composer-row">
         <textarea
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          readOnly={busy}
+          onChange={(e) => {
+            setValue(e.target.value);
+            setError('');
+          }}
           placeholder="Typ een bericht…"
           rows={1}
           maxLength={4000}

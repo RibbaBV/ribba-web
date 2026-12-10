@@ -177,6 +177,16 @@ export async function POST(request: NextRequest) {
       p_rijschool_ids: rijschoolIds,
     });
 
+    if (rpcError?.code === 'PT422' || rpcError?.code === 'PT503') {
+      const blocked = rpcError.code === 'PT422';
+      return NextResponse.json({
+        code: blocked ? 'contact_text_held' : 'contact_check_unavailable',
+        error: blocked
+          ? 'Je aanvraag is niet verstuurd. Pas de tekst aan en probeer het opnieuw.'
+          : 'Je aanvraag is niet verstuurd. Probeer het later opnieuw.',
+      }, { status: blocked ? 422 : 503, headers });
+    }
+
     if (rpcError || !rpcResult) {
       console.error('inquiry-submit: submit_inquiry rpc failed', rpcError);
       return NextResponse.json(

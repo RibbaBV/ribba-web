@@ -17,6 +17,8 @@ process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';
 const rpcCalls = [];
 const updates = []; // { table, payload, eq }
 const rateKeys = [];
+let rpcError;
+let scheduled;
 let rpcResult = { inquiry_id: 'inq-1', recipients: [{ id: 'rec-1', rijschool_id: 5953, rijschool_chat_token: 't' }] };
 let getUserResult = { data: { user: { id: 'user-1', email: 'Fleur@Example.com ' } }, error: null };
 
@@ -24,7 +26,7 @@ const fakeSupabase = {
   auth: { getUser: async () => getUserResult },
   rpc: async (fn, args) => {
     rpcCalls.push({ fn, args });
-    return { data: rpcResult, error: null };
+    return { data: rpcResult, error: rpcError };
   },
   from(table) {
     return {
@@ -42,7 +44,7 @@ mock.module('next/server', {
   namedExports: {
     NextResponse: { json: (body, init) => ({ body, status: init?.status ?? 200 }) },
     NextRequest: class NextRequest {},
-    after: () => {}, // mails buiten scope van deze test
+    after: () => { scheduled++; },
   },
 });
 mock.module('@/lib/rate-limit', {
@@ -67,6 +69,8 @@ mock.module('@/lib/marketplace-emails', {
 const { POST } = await import('../app/api/inquiry-submit/route.ts');
 
 function reset() {
+  rpcError = null;
+  scheduled = 0;
   rpcCalls.length = 0;
   updates.length = 0;
   rateKeys.length = 0;
@@ -143,3 +147,19 @@ test('409 door de 24u-dedupe koppelt niets aan het account', async () => {
   assert.equal(res.status, 409);
   assert.equal(updates.length, 0);
 });
+
+
+for (const [code, status] of [['PT422', 422], ['PT503', 503]]) {
+  test(`moderatie ${code}: geen outreach, ontvangerbevestiging of accountkoppeling`, async () => {
+    reset();
+    rpcResult = null;
+    rpcError = { code };
+    const result = await POST(makeRequest({ bearer: 'Bearer geldig-token' }));
+    assert.equal(result.status, status);
+    assert.equal(result.body.code, status === 422 ? 'contact_text_held' : 'contact_check_unavailable');
+    if (status === 422) assert.equal(result.body.error, 'Je aanvraag is niet verstuurd. Pas de tekst aan en probeer het opnieuw.');
+    if (status === 503) assert.equal(result.body.error, 'Je aanvraag is niet verstuurd. Probeer het later opnieuw.');
+    assert.equal(scheduled, 0);
+    assert.equal(updates.length, 0);
+  });
+}
