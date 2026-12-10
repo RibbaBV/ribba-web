@@ -157,7 +157,7 @@ for (const [code, status] of [['PT422', 422], ['PT503', 503]]) {
     const result = await POST(makeRequest({ bearer: 'Bearer geldig-token' }));
     assert.equal(result.status, status);
     assert.equal(result.body.code, status === 422 ? 'contact_text_held' : 'contact_check_unavailable');
-    if (status === 422) assert.match(result.body.error, /team@ribba\.nl/);
+    if (status === 422) assert.equal(result.body.error, 'Je aanvraag is niet verstuurd. Pas de tekst aan en probeer het opnieuw.');
     if (status === 503) assert.doesNotMatch(result.body.error, /automatische controle|tekst aanpassen/i);
     assert.equal(scheduled, 0);
     assert.equal(updates.length, 0);

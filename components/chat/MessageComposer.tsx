@@ -22,7 +22,7 @@ export default function MessageComposer({ onSend }: MessageComposerProps) {
     if (result === true) {
       setValue('');
     } else if (result === 'blocked') {
-      setError('De automatische controle heeft je bericht tegengehouden. Je kunt de tekst aanpassen. Denk je dat dit een vergissing is? Mail team@ribba.nl.');
+      setError('Je bericht is niet verstuurd. Pas de tekst aan.');
     } else if (result === 'unavailable') {
       setError('Je bericht is niet verstuurd. Probeer het over een paar minuten opnieuw.');
     } else {
