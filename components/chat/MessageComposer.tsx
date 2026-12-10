@@ -3,7 +3,7 @@
 import { FormEvent, useState } from 'react';
 
 interface MessageComposerProps {
-  onSend: (body: string) => Promise<boolean | 'blocked'>;
+  onSend: (body: string) => Promise<boolean | 'blocked' | 'unavailable'>;
 }
 
 export default function MessageComposer({ onSend }: MessageComposerProps) {
@@ -21,11 +21,12 @@ export default function MessageComposer({ onSend }: MessageComposerProps) {
     setBusy(false);
     if (result === true) {
       setValue('');
+    } else if (result === 'blocked') {
+      setError('De automatische controle heeft je bericht tegengehouden. Je kunt de tekst aanpassen. Denk je dat dit een vergissing is? Mail team@ribba.nl.');
+    } else if (result === 'unavailable') {
+      setError('Je bericht is niet verstuurd. Probeer het over een paar minuten opnieuw.');
     } else {
-      // Bericht blijft in het veld staan — geen verlies van getypte tekst.
-      setError(result === 'blocked'
-        ? 'Je bericht is niet verstuurd. Pas de tekst aan.'
-        : 'Je bericht is nog niet verstuurd. Probeer het zo opnieuw.');
+      setError('We konden de verzending niet bevestigen. Controleer het gesprek voordat je het opnieuw probeert.');
     }
   }
 
@@ -37,7 +38,11 @@ export default function MessageComposer({ onSend }: MessageComposerProps) {
       <div className="chat-composer-row">
         <textarea
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          readOnly={busy}
+          onChange={(e) => {
+            setValue(e.target.value);
+            setError('');
+          }}
           placeholder="Typ een bericht…"
           rows={1}
           maxLength={4000}

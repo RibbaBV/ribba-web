@@ -180,9 +180,10 @@ export async function POST(request: NextRequest) {
     if (rpcError?.code === 'PT422' || rpcError?.code === 'PT503') {
       const blocked = rpcError.code === 'PT422';
       return NextResponse.json({
+        code: blocked ? 'contact_text_held' : 'contact_check_unavailable',
         error: blocked
-          ? 'Je aanvraag is niet verstuurd. Pas de tekst aan en probeer het opnieuw.'
-          : 'Je aanvraag is nog niet verstuurd. Probeer het zo opnieuw.',
+          ? 'De automatische controle heeft je aanvraag tegengehouden. Je kunt de tekst aanpassen. Denk je dat dit een vergissing is? Mail team@ribba.nl.'
+          : 'Je aanvraag is niet verstuurd. Probeer het over een paar minuten opnieuw.',
       }, { status: blocked ? 422 : 503, headers });
     }
 
