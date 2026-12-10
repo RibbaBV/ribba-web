@@ -183,7 +183,7 @@ export async function POST(request: NextRequest) {
         code: blocked ? 'contact_text_held' : 'contact_check_unavailable',
         error: blocked
           ? 'Je aanvraag is niet verstuurd. Pas de tekst aan en probeer het opnieuw.'
-          : 'Je aanvraag is niet verstuurd. Probeer het over een paar minuten opnieuw.',
+          : 'Je aanvraag is niet verstuurd. Probeer het later opnieuw.',
       }, { status: blocked ? 422 : 503, headers });
     }
 
