@@ -181,7 +181,7 @@ export default function ChatThread({
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length]);
 
-  async function handleSend(body: string): Promise<boolean> {
+  async function handleSend(body: string): Promise<boolean | 'blocked'> {
     const userId = userIdRef.current;
     if (!userId) return false;
     const { data, error } = await supabase
@@ -194,6 +194,7 @@ export default function ChatThread({
       })
       .select('*')
       .single();
+    if (error?.code === 'PT422') return 'blocked';
     if (error || !data) return false;
     const msg = data as MessageRow;
     setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
