@@ -10,11 +10,13 @@ import DailyCharts from './daily-charts';
 import PosthogSummary from './posthog-summary';
 import ReturnPanel from './return-panel';
 import {newLearners} from '@/lib/support-today';
+import {dagenLabel} from '@/lib/support-period';
+import type {UsageDaysOption} from '@/lib/support-usage';
 type Result<T>={data?:T;error?:string};
 type Request={filter:UserSelection;page:number};
 /** `view` kiest welke panelen van dezelfde meting zichtbaar zijn: de leerlingcijfers of de technische details. */
 export default function Overview({token,isCurrentToken,view='leerlingen'}:{token:string;isCurrentToken:(token:string)=>boolean;view?:'leerlingen'|'techniek'}){
- const [days,setDays]=useState<7|30|90>(30);
+ const [days,setDays]=useState<UsageDaysOption>(30);
  const [refresh,setRefresh]=useState(0);
  const [analyticsRefresh,setAnalyticsRefresh]=useState(0);
  const [now,setNow]=useState(0);
@@ -58,7 +60,7 @@ export default function Overview({token,isCurrentToken,view='leerlingen'}:{token
   document.getElementById('people')?.scrollIntoView({behavior:'smooth',block:'start'});
  }
  return <>
- <div className={s.tools}><Segmented label="Periode" options={[7,30,90] as const} value={days} onChange={setDays} format={v=>`${v} dagen`}/><Button onClick={()=>{setRefresh(n=>n+1);setAnalyticsRefresh(n=>n+1);}}>Vernieuwen</Button></div>
+ <div className={s.tools}><Segmented label="Periode" options={[1,7,30,90] as const} value={days} onChange={setDays} format={dagenLabel}/><Button onClick={()=>{setRefresh(n=>n+1);setAnalyticsRefresh(n=>n+1);}}>Vernieuwen</Button></div>
  {!data?<StateMessage error={summary.error} onRetry={()=>setRefresh(n=>n+1)}>Gebruikersoverzicht laden…</StateMessage>:<>
  {stale&&<Banner tone="warn" role="alert">{summary.error??'De gegevens zijn verouderd.'} De getoonde online-status is niet actueel. Laatste geslaagde meting: {usageDate(data.captured_at)}.</Banner>}
  {view==='techniek'?<>
@@ -70,8 +72,8 @@ export default function Overview({token,isCurrentToken,view='leerlingen'}:{token
  <SchoolAccounts token={token} isCurrentToken={isCurrentToken} refreshTrigger={refresh}/>
  </>:<>
  <Kpis><Kpi label="Nieuwe leerlingen vandaag" value={fresh?fresh.today.total:'—'} note={fresh?`${fresh.today.withoutSchool} zonder rijschool · ${fresh.today.withSchool} met rijschool`:pending?'Deze periode wordt geladen of is niet beschikbaar':'Nog geen dagcijfers'}/>
- <Kpi label={`Nieuw zonder rijschool · ${days} dagen`} value={fresh?fresh.period.withoutSchool:'—'} tone={fresh?'info':undefined} note="Zelf aangemeld, nog geen rijschool"/>
- <Kpi label={`Nieuw met rijschool · ${days} dagen`} value={fresh?fresh.period.withSchool:'—'} note="Bij aanmelding gekoppeld aan een rijschool"/>
+ <Kpi label={`Nieuw zonder rijschool · ${days===1?'vandaag':dagenLabel(days)}`} value={fresh?fresh.period.withoutSchool:'—'} tone={fresh?'info':undefined} note="Zelf aangemeld, nog geen rijschool"/>
+ <Kpi label={`Nieuw met rijschool · ${days===1?'vandaag':dagenLabel(days)}`} value={fresh?fresh.period.withSchool:'—'} note="Bij aanmelding gekoppeld aan een rijschool"/>
  <Kpi label="Leerlingen in totaal" value={data.totals.learners} note={`${data.totals.without_school} zonder · ${data.totals.with_school} met actieve rijschool`}/></Kpis>
  {fresh&&fresh.period.unknown>0&&<Note>Daarnaast {fresh.period.unknown} nieuwe {fresh.period.unknown===1?'leerling':'leerlingen'} in deze periode waarvan niet is vastgelegd of er een rijschool bij hoorde. In de grafiek staan ze in grijs.</Note>}
  <Panel id="daily" title="Groeien we?" note="Nieuwe leerlingen per dag, met en zonder rijschool, en hoeveel leerlingen de app dagelijks openen. Kies een dag voor de personen.">

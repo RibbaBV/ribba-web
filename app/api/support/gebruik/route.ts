@@ -6,7 +6,7 @@
 // tweefactor + platform_staff + logregel); wát er terugkomt bepaalt de
 // databasefunctie support_app_gebruik() in ribbaPro.
 //
-// ?dagen=7|30|90 (standaard 30), ?intern=1 telt ook test- en pilotscholen mee.
+// ?dagen=1|7|30|90 (standaard 30), ?intern=1 telt ook test- en pilotscholen mee.
 // Beide keuzes gaan mee het logboek in.
 
 import { NextRequest } from 'next/server';

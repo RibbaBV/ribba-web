@@ -5,11 +5,11 @@ export const supportEvents = {
  practice_exam_submitted:'Oefenexamen ingeleverd', study_flashcards_opened:'Flashcards geopend',
  app_repeated_tap:'Herhaald tikken', $exception:'Appfouten',
 } as const;
-export function supportPosthogQuery(days:7|30|90):string {
+export function supportPosthogQuery(days:1|7|30|90):string {
  const events=Object.keys(supportEvents).map(event=>`'${event}'`).join(',');
  return `SELECT event, count() AS occurrences, uniq(distinct_id) AS identities FROM events WHERE timestamp >= now() - INTERVAL ${days} DAY AND timestamp <= now() AND event IN (${events}) GROUP BY event ORDER BY occurrences DESC LIMIT 20`;
 }
-export async function readSupportPosthog(days:7|30|90) {
+export async function readSupportPosthog(days:1|7|30|90) {
  const key=process.env.POSTHOG_PERSONAL_API_KEY;
  const project=process.env.POSTHOG_PROJECT_ID;
  if(!key||!project)return {status:'not_configured' as const,rows:[]};

@@ -4,10 +4,10 @@
 // De gegevens komen uit support_app_gebruik() in ribbaPro (migratie
 // 20261110220000). Die geeft ALLEEN aantallen: nooit wie wat deed.
 
-export const periodes = [7, 30, 90] as const;
+export const periodes = [1, 7, 30, 90] as const;
 export type Periode = (typeof periodes)[number];
 
-/** Alleen 7, 30 of 90; alles anders wordt 30. */
+/** Alleen 1, 7, 30 of 90; alles anders wordt 30. */
 export function parsePeriode(waarde: string | null | undefined): Periode {
   const n = Number(waarde);
   return (periodes as readonly number[]).includes(n) ? (n as Periode) : 30;

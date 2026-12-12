@@ -26,7 +26,7 @@ export default function DailyCharts({days,onOpen}:{days:UsageDay[];onOpen:(filte
  return <>
   <div className={s.toolbar}>
    <Segmented label="Gebruikers in grafieken" options={['learner','school'] as const} value={kind} onChange={setKind} format={v=>v==='learner'?'Leerlingen':'Rijschoolgebruikers'}/>
-   <span>{date(days.at(-1)!.day)} – {date(days[0].day)}</span>
+   <span>{days.length===1?date(days[0].day,true):`${date(days.at(-1)!.day)} – ${date(days[0].day)}`}</span>
   </div>
   <div className={s.cards}>
    <Chart key={`new-${kind}`} days={days} kind={kind} metric="new" onOpen={onOpen}/>
@@ -64,7 +64,7 @@ function Chart({days,kind,metric,onOpen}:{days:UsageDay[];kind:Kind;metric:Metri
  return <article className={s.card} aria-label={`${title} · ${noun}`}>
   <header className={s.header}>
    <h3>{metric==='new'?`Nieuwe ${noun}`:`Actieve ${noun}`}</h3>
-   <p className={s.big}>{metric==='new'?number(periodTotal):selectedTotal===null?'—':number(selectedTotal)}<span>{metric==='new'?`in ${days.length} dagen`:`op ${date(selected.day)}`}</span></p>
+   <p className={s.big}>{metric==='new'?number(periodTotal):selectedTotal===null?'—':number(selectedTotal)}<span>{metric==='new'?days.length===1?`op ${date(selected.day)}`:`in ${days.length} dagen`:`op ${date(selected.day)}`}</span></p>
    <p className={s.subtitle}>{metric==='new'?kind==='learner'?'Nieuwe accounts, uitgesplitst bij registratie.':'Nieuwe accounts van rijschoolgebruikers.':'Unieke gebruikers met de app op de voorgrond.'}</p>
   </header>
   <div className={s.plot}>
