@@ -9,22 +9,24 @@ import {returnRate,returnSourceReady} from '@/lib/support-today';
 
 const percent=(value:number)=>`${value.toLocaleString('nl-NL',{maximumFractionDigits:1})}%`;
 
-export default function ReturnPanel({token,isCurrentToken,days,refreshTrigger}:{token:string;isCurrentToken:(token:string)=>boolean;days:7|30|90;refreshTrigger:number}){
+export default function ReturnPanel({token,isCurrentToken,days,refreshTrigger}:{token:string;isCurrentToken:(token:string)=>boolean;days:1|7|30|90;refreshTrigger:number}){
+ // Terugkeer vergelijkt een dag met een latere dag en bestaat dus niet voor één losse dag: bij 1 dag tonen we de laatste 7 dagen.
+ const span=days===1?7:days;
  const [attempt,setAttempt]=useState(0);
- const key=`${token}|${days}|${refreshTrigger}|${attempt}`;
+ const key=`${token}|${span}|${refreshTrigger}|${attempt}`;
  const [result,setResult]=useState<{key:string;data?:ConversionReport;error?:string}|null>(null);
  useEffect(()=>{
   const controller=new AbortController();
-  void fetch(`/api/support/gebruik/conversies?dagen=${days}&doelgroep=leerlingen`,{headers:{Authorization:`Bearer ${token}`},cache:'no-store',signal:controller.signal})
+  void fetch(`/api/support/gebruik/conversies?dagen=${span}&doelgroep=leerlingen`,{headers:{Authorization:`Bearer ${token}`},cache:'no-store',signal:controller.signal})
    .then(async res=>({res,body:await res.json()}))
    .then(({res,body})=>{if(!controller.signal.aborted&&isCurrentToken(token))setResult({key,...(res.ok?{data:body as ConversionReport}:{error:body.error??'Laden mislukt.'})});})
    .catch(()=>{if(!controller.signal.aborted&&isCurrentToken(token))setResult({key,error:'Geen verbinding. Probeer opnieuw.'});});
   return()=>controller.abort();
- },[token,isCurrentToken,days,key]);
+ },[token,isCurrentToken,span,key]);
  const current=result?.key===key?result:null;
  const data=current?.data;
  const cards=[['retention1','Komt de volgende dag terug'],['retention7','Komt na een week terug']] as const;
- return <Panel id="terugkeer" title="Komen leerlingen terug?" note={`Van de leerlingen die op een dag de app gebruikten: hoeveel deden dat later opnieuw. Laatste ${days} dagen.`}
+ return <Panel id="terugkeer" title="Komen leerlingen terug?" note={`Van de leerlingen die op een dag de app gebruikten: hoeveel deden dat later opnieuw. Laatste ${span} dagen.${days===1?' Terugkeer is niet per losse dag te meten.':''}`}
   actions={<Link href="/support/gebruik" style={{color:'var(--support-link, #a8ceff)',fontSize:13}}>Alle conversiecijfers →</Link>}>
   {!data?<StateMessage error={current?.error} onRetry={()=>setAttempt(n=>n+1)}>Terugkeer laden…</StateMessage>
   :!returnSourceReady(data.quality?.sourceStates)?<StateMessage error="De appmetingen konden niet volledig worden gelezen. Er wordt geen terugkeer getoond." onRetry={()=>setAttempt(n=>n+1)}/>:<>

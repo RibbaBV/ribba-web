@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { metricValue, linePaths, rollingRate, type ConversionReport, type DailyPoint, type Metric, type Segment } from '@/lib/conversion-metrics';
-import type { Periode } from '@/lib/app-gebruik';
+import { periodes, type Periode } from '@/lib/app-gebruik';
+import { dagenLabel } from '@/lib/support-period';
 import { Button, Segmented, StateMessage, kit } from '../ui/kit';
 import styles from './conversies.module.css';
 
@@ -21,7 +22,7 @@ export default function ConversieDashboard({ token, isCurrentToken }: { token: s
  return <>
   <div className={styles.toolbar}>
    <Segmented label="Doelgroep" options={['leerlingen','rijscholen'] as const} value={segment} onChange={setSegment} format={v=>v==='leerlingen'?'Leerlingen':'Rijscholen'}/>
-   <Segmented label="Conversieperiode" options={[7,30,90] as const} value={days} onChange={setDays} format={n=>`${n} dagen`}/>
+   <Segmented label="Conversieperiode" options={periodes} value={days} onChange={setDays} format={dagenLabel}/>
    <label className={kit.inlineField}><input type="checkbox" checked={intern} onChange={e=>setIntern(e.target.checked)}/> Test- en pilotscholen</label>
    <Button onClick={()=>refresh(n=>n+1)}>Verversen</Button>
   </div>

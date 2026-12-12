@@ -2,7 +2,7 @@
 import {useEffect,useState} from 'react';
 import {Panel,Button,Note,Kpis,Kpi,Funnel,Explainer} from '../../ui/kit';
 type Data={status:'ready'|'not_configured';rows:{event:string;label:string;occurrences:number;identities:number}[]};
-export default function PosthogSummary({token,isCurrentToken,days,refreshTrigger}:{refreshTrigger:number;token:string;isCurrentToken:(token:string)=>boolean;days:7|30|90}){
+export default function PosthogSummary({token,isCurrentToken,days,refreshTrigger}:{refreshTrigger:number;token:string;isCurrentToken:(token:string)=>boolean;days:1|7|30|90}){
  const [refresh,setRefresh]=useState(0);
  const [result,setResult]=useState<{key:string;data?:Data;error?:string}>();
  const key=`${token}:${days}:${refresh}:${refreshTrigger}`;
@@ -15,7 +15,7 @@ export default function PosthogSummary({token,isCurrentToken,days,refreshTrigger
   return()=>controller.abort();
  },[token,isCurrentToken,days,key]);
  const current=result?.key===key?result:undefined;
- return <Panel id="posthog" title="Gebruik en knelpunten" note={`PostHog · afgelopen ${days} dagen`}>
+ return <Panel id="posthog" title="Gebruik en knelpunten" note={`PostHog · afgelopen ${days===1?'24 uur':`${days} dagen`}`}>
  {!current?<p role="status">Gebruiksgegevens laden…</p>:current.error?<p role="alert">{current.error}</p>:current.data?.status==='not_configured'?<p>PostHog is nog niet gekoppeld aan dit overzicht.</p>:<>
  <Kpis columns={3}>{[
   ['theory_topic_completed','Theorie afgerond'],

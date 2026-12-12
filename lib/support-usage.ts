@@ -30,8 +30,19 @@ export interface UsageUser {
 }
 export interface UsageUsers {captured_at:string;total:number;page:number;page_size:number;rows:UsageUser[]}
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-export function parseUsageDays(value:string|null):7|30|90|null {
- return value===null||value==='30'?30:value==='7'?7:value==='90'?90:null;
+export type UsageDaysOption=1|7|30|90;
+export function parseUsageDays(value:string|null):UsageDaysOption|null {
+ return value===null||value==='30'?30:value==='1'?1:value==='7'?7:value==='90'?90:null;
+}
+/** owner_support_usage kent alleen 7, 30 en 90 dagen. Eén dag lezen we uit de meting van 7 dagen. */
+export const usageRpcDays=(days:UsageDaysOption):7|30|90=>days===1?7:days;
+/** Houdt bij één dag alleen de nieuwste dagrij over: vandaag in Nederlandse tijd. Totalen en online-stand zijn niet periodegebonden. */
+export function trimUsageDays<T>(data:T,days:UsageDaysOption):T {
+ if(days!==1||!data||typeof data!=='object')return data;
+ const rows=(data as {days?:unknown}).days;
+ if(!Array.isArray(rows))return data;
+ const newest=[...rows].sort((a,b)=>String(b?.day??'').localeCompare(String(a?.day??''))).slice(0,1);
+ return {...data,days:newest};
 }
 function isDay(value:unknown):value is string {
  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;

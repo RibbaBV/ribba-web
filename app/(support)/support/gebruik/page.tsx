@@ -12,6 +12,7 @@ import {
   periodes, rolLabel, schermLabel, knopLabel,
   type AppGebruik, type Periode,
 } from '@/lib/app-gebruik';
+import { dagenLabel } from '@/lib/support-period';
 import styles from '../support-design.module.css';
 import { Empty, Page, PageHeader, Segmented, StateMessage, kit } from '../ui/kit';
 import local from './gebruik.module.css';
@@ -50,12 +51,12 @@ function Gebruik({ token, isCurrentToken }: { token: string; isCurrentToken: (t:
 
   return <>
     <div className={local.keuze}>
-      <Segmented label="Periode" options={periodes} value={dagen} onChange={setDagen} format={p => `${p} dagen`} />
+      <Segmented label="Periode" options={periodes} value={dagen} onChange={setDagen} format={dagenLabel} />
       <label className={kit.inlineField}><input type="checkbox" checked={intern} onChange={e => setIntern(e.target.checked)} /> Test- en pilotscholen meetellen</label>
     </div>
 
     {!d ? <StateMessage error={zichtbaar?.fout} onRetry={() => opnieuw(n => n + 1)}>Gebruik laden…</StateMessage> : <>
-      <p className={kit.note}>{d.totaal.gebeurtenissen.toLocaleString('nl-NL')} events van {d.totaal.gebruikers} unieke gebruikers in {d.dagen} dagen. Scherm- en knopgebruik is diagnostiek, geen voltooide conversie.</p>
+      <p className={kit.note}>{d.totaal.gebeurtenissen.toLocaleString('nl-NL')} events van {d.totaal.gebruikers} unieke gebruikers in {d.dagen === 1 ? 'de laatste 24 uur' : `${d.dagen} dagen`}. Scherm- en knopgebruik is diagnostiek, geen voltooide conversie.</p>
 
       <section className={local.block} aria-labelledby="scherm-titel">
         <h3 id="scherm-titel">Meest geopende schermen</h3>

@@ -1,14 +1,14 @@
 import {NextRequest} from 'next/server';
 import {withSupportAccess,SupportRequestError} from '@/lib/support-auth';
-import {parseUsageDays,parseUserSelection} from '@/lib/support-usage';
+import {parseUsageDays,parseUserSelection,trimUsageDays,usageRpcDays} from '@/lib/support-usage';
 export const dynamic='force-dynamic';
 export async function GET(req:NextRequest){
  const days=parseUsageDays(new URL(req.url).searchParams.get('days'));
  return withSupportAccess(req,{action:'owner.usage.summary',ownerOnly:true,level:0,targetType:'usage_summary',meta:{days}},async({supabase,user})=>{
-  if(days===null)throw new SupportRequestError('Kies 7, 30 of 90 dagen.',400);
-  const {data,error}=await supabase.rpc('owner_support_usage',{p_actor:user.id,p_days:days});
+  if(days===null)throw new SupportRequestError('Kies 1, 7, 30 of 90 dagen.',400);
+  const {data,error}=await supabase.rpc('owner_support_usage',{p_actor:user.id,p_days:usageRpcDays(days)});
   if(error||!data)throw new SupportRequestError('Het gebruikersoverzicht is nog niet beschikbaar. Probeer later opnieuw.',503);
-  return data;
+  return trimUsageDays(data,days);
  });
 }
 export async function POST(req:NextRequest){
