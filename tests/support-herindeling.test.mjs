@@ -99,3 +99,17 @@ test('Dashboard gebruikt één periodebalk en de actuele hulpvragenbron',()=>{
   assert.ok(view.includes('/api/support/dashboard/journey?summary=1'));
   assert.ok(!view.includes('schools?.journey'));
 });
+
+test('Dashboard en Leerlingen tonen dezelfde actuele leerlingtotalen boven de periodekeuze',()=>{
+  const base='app/(support)/support/dashboard/';
+  for(const name of ['vandaag/today-view','gebruikers/overview']){
+    const view=readFileSync(base+name+'.tsx','utf8');
+    assert.match(view,/<LearnerTotals totals=\{[^}]+\.totals\}[^>]*\/>[\s\S]*<PeriodBar\/>/);
+    assert.equal(view.match(/<LearnerTotals /g)?.length,1);
+  }
+  const panel=readFileSync(base+'learner-totals.tsx','utf8');
+  for(const group of ["'Totaal leerlingen','learners','all'","'Met actieve rijschool','with_school','with_school'","'Zonder actieve rijschool','without_school','without_school'"])
+    assert.ok(panel.includes(group));
+  assert.ok(panel.includes("metric:'current'"));
+  assert.ok(!panel.includes('usePeriod'));
+});

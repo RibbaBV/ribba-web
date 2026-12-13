@@ -1,4 +1,5 @@
 'use client';
+import LearnerTotals from '../learner-totals';
 // De inhoud van "Vandaag": beveiligde bronnen naast elkaar.
 // Elk blok laadt en faalt los van de andere; een storing toont nooit een nul.
 import {PeriodBar,usePeriod} from '../../ui/period';
@@ -52,6 +53,7 @@ export default function Today({token,isCurrentToken}:{token:string;isCurrentToke
  const waiting=(load:Load<unknown>|null)=>!load?'Laden…':load.error?'Niet beschikbaar':undefined;
 
  return <>
+  <LearnerTotals totals={usage?.data?.totals} error={usage?.error}/>
   <PeriodBar/>
   {schools&&schools.attention.length>0&&<Banner tone="warn">{schools.attention.length===1?'1 rijschool heeft':`${schools.attention.length} rijscholen hebben`} aandacht nodig.</Banner>}
   <Kpis columns={3}>
