@@ -1,26 +1,27 @@
 'use client';
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
-import {Banner,Button,Empty,Explainer,Footer,Kpi,Kpis,Note,Panel,Pill,Rows,Row,Segmented,StateMessage} from '../../ui/kit';
+import {Banner,Button,Empty,Explainer,Footer,Kpi,Kpis,Note,Panel,Pill,Rows,Row,StateMessage} from '../../ui/kit';
 import {defaultSelection,kindLabels,cohortLabels,presenceLabels,usageDate,usageIsStale,type UsageSummary,type UsageUsers,type UserSelection} from '@/lib/support-usage';
 import k from '../../ui/kit.module.css';
 import s from './gebruikers.module.css';
-import SchoolAccounts from './school-accounts';
+
 import DailyCharts from './daily-charts';
 import PosthogSummary from './posthog-summary';
 import ReturnPanel from './return-panel';
 import {newLearners} from '@/lib/support-today';
-import {dagenLabel} from '@/lib/support-period';
-import type {UsageDaysOption} from '@/lib/support-usage';
+import {PeriodBar,usePeriod} from '../../ui/period';
+
 type Result<T>={data?:T;error?:string};
 type Request={filter:UserSelection;page:number};
 /** `view` kiest welke panelen van dezelfde meting zichtbaar zijn: de leerlingcijfers of de technische details. */
 export default function Overview({token,isCurrentToken,view='leerlingen'}:{token:string;isCurrentToken:(token:string)=>boolean;view?:'leerlingen'|'techniek'}){
- const [days,setDays]=useState<UsageDaysOption>(30);
+ const period=usePeriod();
+ const days=period.query;
  const [refresh,setRefresh]=useState(0);
  const [analyticsRefresh,setAnalyticsRefresh]=useState(0);
  const [now,setNow]=useState(0);
- const [summary,setSummary]=useState<Result<UsageSummary>&{days?:number}>({});
+ const [summary,setSummary]=useState<Result<UsageSummary>&{days?:string}>({});
  const [selection,setSelection]=useState<UserSelection>({...defaultSelection});
  const [request,setRequest]=useState<Request|null>(null);
  const [list,setList]=useState<{request:Request;result:Result<UsageUsers>}|null>(null);
@@ -34,7 +35,7 @@ export default function Overview({token,isCurrentToken,view='leerlingen'}:{token
  useEffect(()=>{
   if(document.visibilityState!=='visible')return;
   const controller=new AbortController();
-  void fetch(`/api/support/gebruikers?days=${days}`,{headers:{Authorization:`Bearer ${token}`},cache:'no-store',signal:controller.signal})
+  void fetch(`/api/support/gebruikers?${days}`,{headers:{Authorization:`Bearer ${token}`},cache:'no-store',signal:controller.signal})
   .then(async response=>{const body=await response.json();if(!response.ok)throw new Error(body.error??'Laden mislukt.');return body as UsageSummary;})
   .then(data=>{if(!controller.signal.aborted&&isCurrentToken(token)){setSummary({data,days});setNow(Date.now());}})
   .catch(error=>{if(!controller.signal.aborted&&isCurrentToken(token))setSummary(previous=>({...previous,error:error instanceof Error?error.message:'Geen verbinding.'}));});
@@ -49,7 +50,7 @@ export default function Overview({token,isCurrentToken,view='leerlingen'}:{token
   .catch(error=>{if(!controller.signal.aborted&&isCurrentToken(token))setList({request,result:{error:error instanceof Error?error.message:'Geen verbinding.'}});});
   return()=>controller.abort();
  },[request,token,isCurrentToken,refresh]);
- const data=summary.data;
+ const data=summary.days===days?summary.data:undefined;
  const current=list?.request===request?list.result:null;
  // Kerncijfers horen bij de periode waarvoor ze zijn opgehaald; tijdens of na een mislukte periodewissel tonen we een streepje.
  const fresh=data&&summary.days===days?newLearners(data.days):null;
@@ -60,26 +61,26 @@ export default function Overview({token,isCurrentToken,view='leerlingen'}:{token
   document.getElementById('people')?.scrollIntoView({behavior:'smooth',block:'start'});
  }
  return <>
- <div className={s.tools}><Segmented label="Periode" options={[1,7,30,90] as const} value={days} onChange={setDays} format={dagenLabel}/><Button onClick={()=>{setRefresh(n=>n+1);setAnalyticsRefresh(n=>n+1);}}>Vernieuwen</Button></div>
+ <div className={s.tools}><PeriodBar/><Button onClick={()=>{setRefresh(n=>n+1);setAnalyticsRefresh(n=>n+1);}}>Vernieuwen</Button></div>
  {!data?<StateMessage error={summary.error} onRetry={()=>setRefresh(n=>n+1)}>Gebruikersoverzicht laden…</StateMessage>:<>
  {stale&&<Banner tone="warn" role="alert">{summary.error??'De gegevens zijn verouderd.'} De getoonde online-status is niet actueel. Laatste geslaagde meting: {usageDate(data.captured_at)}.</Banner>}
  {view==='techniek'?<>
- <Panel id="versions" title="Appversies" note="Laatst gemelde versie per gebruiker. Rijschoolgebruikers en leerlingen apart; geen meting = onbekend.">
+ <Panel id="versions" title="Appversies · huidige stand" note="Laatst gemelde versie per gebruiker. Rijschoolgebruikers en leerlingen apart; geen meting = onbekend.">
  <Rows>{data.versions.map((v,i)=><Row key={i} title={`${v.app_version??'Onbekende appversie'} · ${v.platform??'platform onbekend'}`} sub={`${kindLabels[v.kind]} · OTA ${v.ota_id??'onbekend'}`} meta={`${v.users} gebruikers`}/>)}</Rows>
  {!data.versions.length&&<Empty>Nog geen gebruikers beschikbaar.</Empty>}
  </Panel>
- <PosthogSummary token={token} isCurrentToken={isCurrentToken} days={days} refreshTrigger={analyticsRefresh}/>
- <SchoolAccounts token={token} isCurrentToken={isCurrentToken} refreshTrigger={refresh}/>
+ <PosthogSummary token={token} isCurrentToken={isCurrentToken} period={period} refreshTrigger={analyticsRefresh}/>
+
  </>:<>
- <Kpis><Kpi label="Nieuwe leerlingen vandaag" value={fresh?fresh.today.total:'—'} note={fresh?`${fresh.today.withoutSchool} zonder rijschool · ${fresh.today.withSchool} met rijschool`:pending?'Deze periode wordt geladen of is niet beschikbaar':'Nog geen dagcijfers'}/>
- <Kpi label={`Nieuw zonder rijschool · ${days===1?'vandaag':dagenLabel(days)}`} value={fresh?fresh.period.withoutSchool:'—'} tone={fresh?'info':undefined} note="Zelf aangemeld, nog geen rijschool"/>
- <Kpi label={`Nieuw met rijschool · ${days===1?'vandaag':dagenLabel(days)}`} value={fresh?fresh.period.withSchool:'—'} note="Bij aanmelding gekoppeld aan een rijschool"/>
- <Kpi label="Leerlingen in totaal" value={data.totals.learners} note={`${data.totals.without_school} zonder · ${data.totals.with_school} met actieve rijschool`}/></Kpis>
- {fresh&&fresh.period.unknown>0&&<Note>Daarnaast {fresh.period.unknown} nieuwe {fresh.period.unknown===1?'leerling':'leerlingen'} in deze periode waarvan niet is vastgelegd of er een rijschool bij hoorde. In de grafiek staan ze in grijs.</Note>}
- <Panel id="daily" title="Groeien we?" note="Nieuwe leerlingen per dag, met en zonder rijschool, en hoeveel leerlingen de app dagelijks openen. Kies een dag voor de personen.">
+ <Kpis><Kpi label={`Nieuwe leerlingen · ${period.label}`} value={fresh?fresh.period.total:'—'} note={fresh?`${fresh.period.withoutSchool} zonder rijschool · ${fresh.period.withSchool} met rijschool`:pending?'Deze periode wordt geladen of is niet beschikbaar':'Nog geen dagcijfers'}/>
+ <Kpi label={`Nieuw zonder rijschool · ${period.label}`} value={fresh?fresh.period.withoutSchool:'—'} tone={fresh?'info':undefined} note="Zonder rijschool bij aanmelding"/>
+ <Kpi label={`Nieuw met rijschool · ${period.label}`} value={fresh?fresh.period.withSchool:'—'} note="Bij aanmelding gekoppeld aan een rijschool"/>
+ <Kpi label="Alle leerlingen nu" value={data.totals.learners} note={`${data.totals.without_school} zonder · ${data.totals.with_school} met actieve rijschool`}/></Kpis>
+ {fresh&&fresh.period.unknown>0&&<Note>In het totaal zitten ook {fresh.period.unknown} nieuwe {fresh.period.unknown===1?'leerling':'leerlingen'} in deze periode waarvan niet is vastgelegd of er een rijschool bij hoorde. In de grafiek staan ze in grijs.</Note>}
+ <Panel id="daily" title={`Groei en activiteit · ${period.label}`} note="Nieuwe leerlingen per dag, met en zonder rijschool, en hoeveel leerlingen de app dagelijks openen. Kies een dag voor de personen.">
  <DailyCharts days={data.days} onOpen={open}/>
  <details className={s.dayDetails}><summary>Bekijk dagcijfers</summary>
- <div className={s.scroll}><table className={s.table}><caption>Leerlingen: nieuw bij registratie en actief bij eerste dagmeting</caption><thead><tr><th scope="col">Dag</th><th scope="col">Nieuw met school</th><th scope="col">Nieuw zonder school</th><th scope="col">Nieuw · indeling onbekend</th><th scope="col">Actief met school</th><th scope="col">Actief zonder school</th><th scope="col">Nieuwe rijschoolgebruikers</th><th scope="col">Actieve rijschoolgebruikers</th></tr></thead><tbody>{data.days.map(d=><tr key={d.day}><th scope="row">{d.day}</th>
+ <div className={s.scroll}><table className={s.table}><caption>{period.label} · Nieuw bij registratie en actief bij eerste dagmeting</caption><thead><tr><th scope="col">Dag</th><th scope="col">Nieuw met school</th><th scope="col">Nieuw zonder school</th><th scope="col">Nieuw · indeling onbekend</th><th scope="col">Actief met school</th><th scope="col">Actief zonder school</th><th scope="col">Nieuwe rijschoolgebruikers</th><th scope="col">Actieve rijschoolgebruikers</th></tr></thead><tbody>{data.days.map(d=><tr key={d.day}><th scope="row">{d.day}</th>
  {(['new_with_school','new_without_school','new_unknown','active_with_school','active_without_school','new_school_users','active_school_users'] as const).map((field,i)=>{
  const metric=field.startsWith('new')?'new':'active';const kind=field.endsWith('school_users')?'school':'learner';
  const cohort=field==='new_unknown'?'unknown':field.includes('without_school')?'without_school':field.endsWith('school_users')?'all':'with_school';
@@ -87,7 +88,7 @@ export default function Overview({token,isCurrentToken,view='leerlingen'}:{token
  })}</tr>)}</tbody></table></div></details>
  <Note>Schoolindeling bij nieuwe leerlingen wordt vastgelegd bij eerste herkenning als leerling. Bij actief gebruik geldt de eerste meting van die dag. Historische indelingen worden niet achteraf ingevuld. De eerste meetdag is gedeeltelijk; ook oudere appversies kunnen ontbreken in de actieve cijfers.</Note>
  </Panel>
- <ReturnPanel token={token} isCurrentToken={isCurrentToken} days={days} refreshTrigger={analyticsRefresh}/>
+ <ReturnPanel token={token} isCurrentToken={isCurrentToken} period={period} refreshTrigger={analyticsRefresh}/>
  <Panel id="stand" title="Alle leerlingen nu" note="De huidige stand, los van wanneer iemand zich aanmeldde. Open een groep om de personen te zien.">
  <Kpis><Kpi label="Leerlingaccounts" value={data.totals.learners} note={<Button onClick={()=>open({kind:'learner'})}>Leerlingen bekijken</Button>}/>
  <Kpi label="Met actieve rijschool" value={data.totals.with_school} note={<Button onClick={()=>open({cohort:'with_school'})}>Bekijken</Button>}/>

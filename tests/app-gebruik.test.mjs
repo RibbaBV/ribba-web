@@ -40,7 +40,7 @@ test('per dag: rollen samengeteld, op datum', () => {
 
 test('route: via de supportpoort, niveau 0, met logregel en zonder eigenaarbeperking', () => {
   const src = readFileSync('app/api/support/gebruik/route.ts', 'utf8');
-  assert.match(src, /return withSupportAccess\(\s*req,\s*\{ action: 'appgebruik\.view', level: 0, targetType: 'app_events', meta: \{ dagen, intern \} \}/);
+  assert.match(src, /return withSupportAccess\(\s*req,\s*\{ action: 'appgebruik\.view', level: 0, targetType: 'app_events', meta: \{ dagen:period\?\.days\?\?dagen, intern, van:period\?\.from,tot:period\?\.to \} \}/);
   assert.doesNotMatch(src, /ownerOnly/);
   assert.match(src, /supabase\.rpc\('support_app_gebruik', \{\s*p_dagen: dagen,/);
   assert.match(src, /const dagen = parsePeriode\(url\.searchParams\.get\('dagen'\)\);/);

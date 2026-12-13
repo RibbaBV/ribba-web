@@ -6,16 +6,16 @@
 // De indeling volgt de vragen van de dag: wat is er nieuw (Vandaag), hoe gaat
 // het met leerlingen, hoe gaat het met rijscholen, wie heeft hulp nodig.
 
-export type SupportNavKey = 'vandaag' | 'leerlingen' | 'rijscholen' | 'hulpvragen' | 'tegoed' | 'meer';
+export type SupportNavKey = 'vandaag' | 'leerlingen' | 'rijscholen' | 'hulpvragen' | 'tegoed' | 'meer' | 'techniek' | 'instellingen';
 export interface SupportNavLink { href: string; label: string }
 export interface SupportNavItem extends SupportNavLink { key: SupportNavKey; sections: SupportNavLink[] }
 
 export const SUPPORT_HOME = '/support/dashboard/vandaag';
 
 export const supportNav: SupportNavItem[] = [
-  { key: 'vandaag', href: SUPPORT_HOME, label: 'Vandaag', sections: [] },
+  { key: 'vandaag', href: SUPPORT_HOME, label: 'Dashboard', sections: [] },
   { key: 'leerlingen', href: '/support/dashboard/gebruikers', label: 'Leerlingen', sections: [
-    { href: '/support/dashboard/gebruikers', label: 'Nieuw en groei' },
+    { href: '/support/dashboard/gebruikers', label: 'Groei en activiteit' },
     { href: '/support/dashboard/learners', label: 'Zoeken en hulp' },
   ] },
   { key: 'rijscholen', href: '/support/dashboard', label: 'Rijscholen', sections: [
@@ -25,10 +25,9 @@ export const supportNav: SupportNavItem[] = [
   ] },
   { key: 'hulpvragen', href: '/support/dashboard/journey', label: 'Hulpvragen', sections: [] },
   { key: 'tegoed', href: '/support/dashboard/tegoed', label: 'Tegoed', sections: [] },
-  { key: 'meer', href: '/support/gebruik', label: 'Meer cijfers', sections: [
-    { href: '/support/gebruik', label: 'Conversie en terugkeer' },
-    { href: '/support/dashboard/techniek', label: 'Appversies en techniek' },
-  ] },
+  { key: 'meer', href: '/support/gebruik', label: 'Appgebruik', sections: [] },
+  { key: 'techniek', href: '/support/dashboard/techniek', label: 'Techniek', sections: [] },
+  { key: 'instellingen', href: '/support/instellingen', label: 'Instellingen', sections: [] },
 ];
 
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(prefix + '/');
@@ -39,7 +38,9 @@ export function supportNavKey(path: string): SupportNavKey {
   if (under(path, '/support/dashboard/gebruikers') || under(path, '/support/dashboard/learners')) return 'leerlingen';
   if (under(path, '/support/dashboard/journey')) return 'hulpvragen';
   if (under(path, '/support/dashboard/tegoed')) return 'tegoed';
-  if (under(path, '/support/gebruik') || under(path, '/support/dashboard/techniek')) return 'meer';
+  if (under(path, '/support/gebruik')) return 'meer';
+  if (under(path, '/support/dashboard/techniek')) return 'techniek';
+  if (under(path, '/support/instellingen')) return 'instellingen';
   return 'rijscholen';
 }
 

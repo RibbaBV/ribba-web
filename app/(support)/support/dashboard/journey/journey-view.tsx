@@ -25,7 +25,7 @@ export default function JourneyView({token,school,onSchool,unauthorized,error,da
     <Kpi label="Hulptijd · 30 dagen" value={`${data.support_summary.minutes_30d} min`} note="Hulpvragen gestart in 30 dagen"/>
    </Kpis>
    {school&&<Panel id="vastleggen" title="Hulpvraag vastleggen" note="Korte registratie van bijvoorbeeld een WhatsApp-gesprek. Gebruik de categorieën; er wordt geen gespreksinhoud opgeslagen."><CaseForm key={`${token}:${school}`} onSave={onSave}/></Panel>}
-   <Panel id="registraties" title={school?'Supportregistraties':'Openstaande hulpvragen'} note="Maximaal 100 registraties. Open vragen en eerstvolgende afspraken staan bovenaan.">
+   <Panel id="registraties" title={school?'Supportregistraties':'Openstaande hulpvragen · nu'} note="Maximaal 100 registraties. Open vragen en eerstvolgende afspraken staan bovenaan.">
     {data.cases.length===0?<Empty>Geen supportregistraties in dit overzicht.</Empty>:<ul className={styles.cases}>{data.cases.map(c=><li className={styles.case} key={c.id}>
      <div className={styles.caseHead}><strong>{topics[c.topic]}</strong><Pill tone={c.status==='open'?'warn':'ok'}>{c.status==='open'?'Open':'Afgerond'}</Pill></div>
      <p>{c.school_name} · {format(c.created_at)}</p>
@@ -35,7 +35,7 @@ export default function JourneyView({token,school,onSchool,unauthorized,error,da
     </li>)}</ul>}
    </Panel>
    {school&&<Panel id="gebeurtenissen" title="Gebeurtenissen" note="Laatste 100 waarnemingen, nieuwste bovenaan. Geen historische aanvulling.">{data.events.length===0?<Empty>Nog geen gebeurtenissen sinds de meetstart.</Empty>:<ol className={kit.timeline}>{data.events.map(e=><li key={e.id}><time dateTime={e.occurred_at}>{format(e.occurred_at)}</time><div><strong>{eventLabels[e.event_name]??'Gebeurtenis'}</strong><br/><small>{sourceLabels[e.source]??'Herkomst onbekend'}</small></div></li>)}</ol>}</Panel>}
-   <details className={kit.explainer}><summary>Appmetingen en mogelijke knelpunten</summary>
+   <details className={kit.explainer}><summary>Analyse · appmetingen en knelpunten · laatste 30 dagen</summary>
    <Grid>
     <Panel id="metingen" title="Wat weten we al?" note={`Metingen vanaf ${format(data.quality.started_at)}. Alleen waargenomen databasehandelingen.`}>
      {onvolledig&&<Banner tone="warn" role="alert">De metingen zijn onvolledig: {!data.quality.enabled?'meten staat uit. ':''}{data.quality.triggers_active!==7?'Niet alle meetpunten zijn actief. ':''}{data.quality.failures_30d>0?`${data.quality.failures_30d} meetfouten in 30 dagen.`:''}</Banner>}

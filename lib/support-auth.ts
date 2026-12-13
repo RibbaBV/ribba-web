@@ -17,7 +17,7 @@
 //
 // Drie horden, in deze volgorde, allemaal fail-closed:
 //   1. Geldige sessie (bearer-token, server-side geverifieerd)
-//   2. Tweefactor daadwerkelijk gebruikt in DEZE sessie (aal2)
+//   2. Recente tweefactor (aal2) of een geldige, eerder geverifieerde browser
 //   3. Actieve rij in platform_staff
 //
 // Horde 2 verdient toelichting: Supabase zet in het token een `aal`-claim die
@@ -28,6 +28,7 @@
 import { NextRequest, type NextResponse } from 'next/server';
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 import { supportJson } from './support-response';
+import { trustedBrowserExpiry } from './support-trusted-browser';
 import { hasFreshSupportMfa } from './support-session';
 
 export type SupportLevel = 0 | 1 | 2;
@@ -171,12 +172,8 @@ export async function withSupportAccess<T>(
       return supportJson({ error: 'Geen toegang.' }, status);
     };
 
-    if (readAal(token) !== 'aal2') {
-      return deny('mfa_required', 403);
-    }
-
-    if (!hasFreshSupportMfa(token)) {
-      return deny('mfa_expired', 403);
+    if (!hasFreshSupportMfa(token) && !(await trustedBrowserExpiry(req, supabase, user.id))) {
+      return deny(readAal(token) === 'aal2' ? 'mfa_expired' : 'mfa_required', 403);
     }
 
     const { data: isStaff, error: staffError } = await supabase.rpc('is_platform_staff', {

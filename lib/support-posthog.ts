@@ -5,18 +5,21 @@ export const supportEvents = {
  practice_exam_submitted:'Oefenexamen ingeleverd', study_flashcards_opened:'Flashcards geopend',
  app_repeated_tap:'Herhaald tikken', $exception:'Appfouten',
 } as const;
-export function supportPosthogQuery(days:1|7|30|90):string {
+import type {Period} from './support-period';
+import {nextDay} from './conversion-metrics';
+export function supportPosthogQuery(days:1|7|30|90,range?:Period|null):string {
  const events=Object.keys(supportEvents).map(event=>`'${event}'`).join(',');
- return `SELECT event, count() AS occurrences, uniq(distinct_id) AS identities FROM events WHERE timestamp >= now() - INTERVAL ${days} DAY AND timestamp <= now() AND event IN (${events}) GROUP BY event ORDER BY occurrences DESC LIMIT 20`;
+ const window=range?`timestamp >= toDateTime('${range.from} 00:00:00', 'Europe/Amsterdam') AND timestamp < toDateTime('${nextDay(range.to)} 00:00:00', 'Europe/Amsterdam')`:`timestamp >= now() - INTERVAL ${days} DAY`;
+ return `SELECT event, count() AS occurrences, uniq(distinct_id) AS identities FROM events WHERE ${window} AND timestamp <= now() AND event IN (${events}) GROUP BY event ORDER BY occurrences DESC LIMIT 20`;
 }
-export async function readSupportPosthog(days:1|7|30|90) {
+export async function readSupportPosthog(days:1|7|30|90,range?:Period|null) {
  const key=process.env.POSTHOG_PERSONAL_API_KEY;
  const project=process.env.POSTHOG_PROJECT_ID;
  if(!key||!project)return {status:'not_configured' as const,rows:[]};
  if(!/^\d+$/.test(project))throw new Error('Invalid PostHog project configuration');
  const response=await fetch(`https://eu.posthog.com/api/projects/${project}/query/`,{
   method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},
-  body:JSON.stringify({query:{kind:'HogQLQuery',query:supportPosthogQuery(days)}}),
+  body:JSON.stringify({query:{kind:'HogQLQuery',query:supportPosthogQuery(days,range)}}),
   signal:AbortSignal.timeout(15000),cache:'no-store',
  });
  if(!response.ok)throw new Error('PostHog query unavailable');

@@ -1,10 +1,10 @@
 /* Huisstijl supportpagina's. Kleuren komen uit support-theme.css. */
-.page{max-width:1240px;margin:auto;padding:44px 28px 40px;color:var(--support-text);font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif;-webkit-font-smoothing:antialiased;font-size:14px;line-height:1.5}
+.page{max-width:1240px;margin:auto;padding:24px 28px 40px;color:var(--support-text);font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif;-webkit-font-smoothing:antialiased;font-size:14px;line-height:1.5}
 .page *{box-sizing:border-box}
 
 .header{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:24px}
 .eyebrow{font-size:11px;font-weight:600;letter-spacing:.12em;color:var(--support-muted);margin:0 0 10px;text-transform:uppercase}
-.title{font-size:40px;line-height:1.1;letter-spacing:-1.4px;font-weight:650;margin:0}
+.title{font-size:32px;line-height:1.1;letter-spacing:-1.4px;font-weight:650;margin:0}
 .subtitle{color:var(--support-muted);font-size:15px;margin:12px 0 0;line-height:1.6;max-width:640px}
 .actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 
@@ -14,7 +14,7 @@
 .banner_warn{background:var(--support-warning-bg);color:var(--support-warning);border-color:#f5d59733}
 .banner_bad{background:var(--support-error-bg);color:var(--support-error);border-color:#ffb5bd33}
 
-.segmented{display:inline-flex;padding:4px;border-radius:12px;background:var(--support-input);gap:2px}
+.segmented{display:inline-flex;flex-wrap:wrap;max-width:100%;padding:4px;border-radius:12px;background:var(--support-input);gap:2px}
 .segmented button{background:transparent;border:0;border-radius:9px;padding:8px 14px;font:inherit;font-size:13px;color:var(--support-muted);cursor:pointer;white-space:nowrap}
 .segmented button:hover{color:var(--support-text)}
 .segmented button[aria-pressed=true]{background:linear-gradient(#2f6fba,#225eae);color:white;font-weight:600}
@@ -119,7 +119,9 @@
 .page a.buttonPrimary{color:white}
 
 /* Tabel met horizontale scroll op smalle schermen. */
-.tableWrap{overflow-x:auto;max-width:100%}
+.tableWrap{overflow:auto;max-width:100%;max-height:65vh}
+.table thead th{position:sticky;top:0;z-index:1;background:#12243a}
+.table td.num{text-align:right;font-variant-numeric:tabular-nums}
 .table{width:100%;border-collapse:collapse;font-size:13px}
 .table th{text-align:left;font-weight:500;color:var(--support-muted);font-size:12px;padding:10px 12px;border-bottom:1px solid var(--support-line);white-space:nowrap}
 .table td{padding:12px;border-bottom:1px solid var(--support-line);vertical-align:top}

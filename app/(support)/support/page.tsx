@@ -16,7 +16,7 @@ import { useRouter } from 'next/navigation';
 import SchoolOverview from './school-overview';
 import RibbaLogo from '../../components/RibbaLogo';
 import type { School } from './school';
-import { getSupabase, useSupportToken } from './client';
+import { getSupabase, rememberedBrowserExpiry, useSupportToken } from './client';
 import { hasFreshSupportMfa } from '@/lib/support-session';
 import { kiesFactorpad, type Factoroptie } from '@/lib/support-factorkeuze';
 import { SUPPORT_HOME } from '@/lib/support-nav';
@@ -35,6 +35,8 @@ export default function SupportPage() {
   const [email, setEmail] = useState('');
   const [wachtwoord, setWachtwoord] = useState('');
   const [code, setCode] = useState('');
+  const [onthoudBrowser, setOnthoudBrowser] = useState(false);
+  const [browserMelding, setBrowserMelding] = useState('');
 
   const [qr, setQr] = useState('');
   const [geheim, setGeheim] = useState('');
@@ -81,6 +83,8 @@ export default function SupportPage() {
     if (!(await isSupportmedewerker(session.access_token))) {
       return { fase: 'geen-toegang' };
     }
+
+    if (await rememberedBrowserExpiry(session.access_token)) return { fase: 'portaal' };
 
     // Welke factor? Die vraag staat in lib/support-factorkeuze.ts, zodat hij
     // toetsbaar is zonder browser. Bij twee factoren kiest de gebruiker zelf —
@@ -144,21 +148,38 @@ export default function SupportPage() {
     if (challengeError || !challenge) {
       setBezig(false); setFout('Kon geen verificatie starten.'); return;
     }
-    const { error } = await getSupabase().auth.mfa.verify({
+    const { data, error } = await getSupabase().auth.mfa.verify({
       factorId, challengeId: challenge.id, code: code.trim(),
     });
+    if (error || !data) { setBezig(false); setFout('Code klopt niet. Probeer de volgende.'); return; }
+    let remembered = true;
+    if (onthoudBrowser) {
+      const res = await fetch('/api/support/trusted-browser', {
+        method: 'POST', headers: { Authorization: `Bearer ${data.access_token}` },
+      }).catch(() => null);
+      remembered = res?.ok === true;
+    }
+    setBrowserMelding(remembered ? '' : 'Deze browser kon niet worden onthouden.');
+    setAfterLogin(remembered);
+    setOnthoudBrowser(false);
     setBezig(false);
-    if (error) { setFout('Code klopt niet. Probeer de volgende.'); return; }
-    setAfterLogin(true);
     setCode(''); setQr(''); setGeheim('');
     await naarFase(await bepaalFase());
   };
 
   const uitloggen = async () => {
-    await getSupabase().auth.signOut();
+    const { error } = await getSupabase().auth.signOut({ scope: 'local' });
+    if (error) { setBrowserMelding('Uitloggen mislukt. Probeer opnieuw.'); return; }
     setSchoolResultaat({ token: null, scholen: [] });
     setFase('login');
   };
+
+  const onthoudOptie = (
+    <label style={{ display: 'block', marginBlock: '12px' }}>
+      <input type="checkbox" checked={onthoudBrowser} disabled={bezig}
+        onChange={event => setOnthoudBrowser(event.target.checked)} /> Onthoud deze browser 30 dagen (alleen op een eigen apparaat)
+    </label>
+  );
 
   // Redirect only after an actual login/MFA completion; /support remains the school list.
   useEffect(() => {
@@ -204,7 +225,7 @@ export default function SupportPage() {
   // Een gewijzigde auth-status wist de oude weergave vóór die wordt getoond.
   if (fase === 'portaal' && status === 'geen-toegang') {
     setSchoolResultaat({ token: null, scholen: [] });
-    setFout('Je supportverificatie is verlopen. Log opnieuw in en bevestig je tweede factor.');
+    setFout('Je supportverificatie is verlopen. Log opnieuw in.');
     setFase('login');
     return null;
   }
@@ -312,6 +333,7 @@ export default function SupportPage() {
           <form onSubmit={codeControleren}>
             <input style={s.input} inputMode="numeric" placeholder="6-cijferige code"
               value={code} onChange={(e) => setCode(e.target.value)} required />
+            {onthoudOptie}
             {fout && <p style={s.fout}>{fout}</p>}
             <button style={s.knop} type="submit" disabled={bezig || !factorId}>
               {bezig ? 'Bezig…' : 'Bevestigen'}
@@ -332,6 +354,7 @@ export default function SupportPage() {
           <form onSubmit={codeControleren}>
             <input style={s.input} inputMode="numeric" placeholder="6-cijferige code"
               value={code} onChange={(e) => setCode(e.target.value)} autoFocus required />
+            {onthoudOptie}
             {fout && <p style={s.fout}>{fout}</p>}
             <button style={s.knop} type="submit" disabled={bezig}>
               {bezig ? 'Bezig…' : 'Verder'}
@@ -343,7 +366,7 @@ export default function SupportPage() {
     );
   }
 
-  return <SchoolOverview scholen={scholen} fout={fout} toonIntern={toonIntern}
+  return <SchoolOverview scholen={scholen} fout={browserMelding || fout} toonIntern={toonIntern}
     onToonIntern={setToonIntern} onUitloggen={uitloggen} />;
 }
 

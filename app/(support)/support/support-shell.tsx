@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useId, useState } from 'react';
+import {PeriodProvider} from './ui/period';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import RibbaLogo from '../../components/RibbaLogo';
@@ -45,7 +46,7 @@ export default function SupportShell({ children }: { children: React.ReactNode }
   }, [token, isCurrentToken]);
   const owner = !!token && ownerToken === token;
   return <NavigationContext.Provider value={{register, confirmLeave}}>
-    <SupportFrame owner={owner} path={path} dirty={dirty}>{children}</SupportFrame>
+    <PeriodProvider><SupportFrame owner={owner} path={path} dirty={dirty}>{children}</SupportFrame></PeriodProvider>
   </NavigationContext.Provider>;
 }
 

@@ -7,6 +7,6 @@ import {Page,PageHeader} from '../../ui/kit';
 import Overview from '../gebruikers/overview';
 export default function TechPage(){
  const {token,status,isCurrentToken}=useSupportToken();
- return <Page><PageHeader eyebrow="Ribba · alleen eigenaar" title="Appversies en techniek." subtitle="Welke appversie gebruikers hebben, waar de app hapert en hoe schoolkaarten zijn gekoppeld."/>
+ return <Page><PageHeader eyebrow="Ribba · alleen eigenaar" title="Appversies en techniek." subtitle="Welke appversie gebruikers hebben en waar de app hapert."/>
  {token?<Overview key={token} token={token} isCurrentToken={isCurrentToken} view="techniek"/>:status==='laden'?<p role="status">Sessie controleren…</p>:<p>Log in met tweefactor om dit overzicht te bekijken. <Link href="/support">Inloggen</Link></p>}</Page>;
 }

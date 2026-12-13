@@ -1,0 +1,8 @@
+.bar {display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin:0 0 20px;color:var(--support-text,#edf4ff)}
+.bar div,.bar form {display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:14px}
+.bar button,.bar input {background:#162b43;color:#dfeafa;font:inherit;border:1px solid #37516b;padding:9px 12px;border-radius:9px;min-height:42px;color-scheme:dark}
+.bar button {cursor:pointer}
+.bar button:disabled {opacity:.45;cursor:default}
+.bar button[aria-pressed=true],.bar button:not(:disabled):hover {background:#225fae;color:white}
+.bar small {color:#b4c8df;font-size:13px}
+.bar form {width:100%}

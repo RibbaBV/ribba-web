@@ -67,13 +67,14 @@ function Tegoed({token,isCurrentToken}:{token:string;isCurrentToken:(t:string)=>
 }
 
 function Logboek({antwoord,laden,terug,opnieuw}:{antwoord:Antwoord<TegoedLogboek>|null;laden:boolean;terug:()=>void;opnieuw:()=>void}){
+ const [changes,setChanges]=useState('alle');
  const [filter,setFilter]=useState('alle');
  const data=antwoord?.data;
  const terugKnop=<p className={local.terug}><Button onClick={terug}>← Terug naar zoeken</Button></p>;
  if(laden||!antwoord)return <>{terugKnop}<StateMessage>Logboek laden…</StateMessage></>;
  if(!data)return <>{terugKnop}<StateMessage error={antwoord.error} onRetry={opnieuw}/></>;
  const potjes=new Map(data.potjes.map(p=>[p.bucket_id,p]));
- const regels=filter==='alle'?data.regels:data.regels.filter(r=>r.bucket_id===filter);
+ const regels=data.regels.filter(r=>(filter==='alle'||r.bucket_id===filter)&&(changes==='alle'||r.oorzaak===changes));
  const negatief=data.potjes.filter(p=>p.vrij<0).length;
  return <>
   {terugKnop}
@@ -83,7 +84,10 @@ function Logboek({antwoord,laden,terug,opnieuw}:{antwoord:Antwoord<TegoedLogboek
   </Panel>
   <Panel id="regels-title" title="Wijzigingen" note={`Nieuwste bovenaan. Het logboek loopt sinds ${data.logboek_sinds?tijd(data.logboek_sinds):'11 nov 2026'}; wat daarvóór gebeurde staat er niet in.${data.totaal>data.regels.length?` De laatste ${data.regels.length} van ${data.totaal} wijzigingen.`:''}`}
    actions={data.potjes.length>1&&<label className={kit.inlineField}>Potje<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="alle">Alle potjes</option>{data.potjes.map(p=><option key={p.bucket_id} value={p.bucket_id}>{p.potje}</option>)}</select></label>}>
-   {regels.length===0?<Empty>Nog geen wijzigingen vastgelegd.</Empty>:<ol className={local.regels}>{regels.map(r=><Regel key={r.id} r={r} p={potjes.get(r.bucket_id)}/>)}</ol>}
+   <label className={kit.inlineField}>Oorzaak<select value={changes} onChange={e=>setChanges(e.target.value)}>
+    <option value="alle">Alle oorzaken</option>{[...new Set(data.regels.map(r=>r.oorzaak))].map(key=><option key={key} value={key}>{oorzaakLabel(key)}</option>)}
+   </select></label>
+   {regels.length===0?<Empty>Geen wijzigingen binnen deze selectie.</Empty>:<ol className={local.regels}>{regels.map(r=><Regel key={r.id} r={r} p={potjes.get(r.bucket_id)}/>)}</ol>}
   </Panel>
  </>;
 }

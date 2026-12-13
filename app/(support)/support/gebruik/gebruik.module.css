@@ -5,3 +5,5 @@
 .block{margin-top:24px}
 .block h3{font-size:15px;font-weight:600;margin:0 0 10px}
 .raw code{font-size:12px}
+
+.sort { background:transparent; color:inherit; font:inherit; border:0; cursor:pointer; padding:6px 0; }

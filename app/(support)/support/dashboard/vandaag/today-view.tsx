@@ -1,13 +1,14 @@
 'use client';
 // De inhoud van "Vandaag": drie bestaande, beveiligde bronnen naast elkaar.
 // Elk blok laadt en faalt los van de andere; een storing toont nooit een nul.
-import {useEffect,useRef,useState} from 'react';
+import {PeriodBar,usePeriod} from '../../ui/period';
+import {useEffect,useState} from 'react';
 import Link from 'next/link';
 import {attentionLabels,type GrowthDashboard} from '@/lib/owner-dashboard';
 import {dayLabel,stageLabels,type SignupWeeks} from '@/lib/owner-signups';
 import {usageDate,type UsageSummary} from '@/lib/support-usage';
-import {newLearnerRows,newLearners,newestSignups,recentSignups} from '@/lib/support-today';
-import {amsterdamDay} from '@/lib/conversion-metrics';
+import {newLearnerRows,newLearners,newestSignups} from '@/lib/support-today';
+
 import {stageTone} from '../inschrijvingen/dashboard';
 import {Banner,Button,Empty,Footer,Grid,Kpi,Kpis,Note,Panel,Pill,Row,Rows,StateMessage,kit} from '../../ui/kit';
 import local from './vandaag.module.css';
@@ -16,7 +17,7 @@ type Load<T>={data?:T;error?:string};
 const day=(value:string)=>new Date(`${value}T12:00:00Z`).toLocaleDateString('nl-NL',{timeZone:'Europe/Amsterdam',weekday:'short',day:'numeric',month:'short'});
 
 /** Haalt één bestaande supportbron op binnen de huidige sessie; een nieuwe sessie ziet nooit oude data. */
-function useSource<T>(url:string,token:string,isCurrentToken:(token:string)=>boolean,attempt:number):Load<T>|null{
+export function useSource<T>(url:string,token:string,isCurrentToken:(token:string)=>boolean,attempt:number):Load<T>|null{
  const key=`${token}|${url}|${attempt}`;
  const [result,setResult]=useState<{key:string}&Load<T>|null>(null);
  useEffect(()=>{
@@ -33,42 +34,40 @@ function useSource<T>(url:string,token:string,isCurrentToken:(token:string)=>boo
 export default function Today({token,isCurrentToken}:{token:string;isCurrentToken:(token:string)=>boolean}){
  const [attempt,setAttempt]=useState(0);
  const retry=()=>setAttempt(n=>n+1);
- // Blijft de pagina over middernacht open, dan is de nieuwste rij niet meer 'vandaag': opnieuw ophalen en tot die tijd de datum tonen.
- const [today,setToday]=useState(()=>amsterdamDay(Date.now()));
- const shown=useRef(today);
- useEffect(()=>{
-  // Vergelijk met de datum die op het scherm staat, niet met een tweede klokmeting.
-  const timer=window.setInterval(()=>{const next=amsterdamDay(Date.now());if(next===shown.current)return;shown.current=next;setToday(next);setAttempt(n=>n+1);},60_000);
-  return()=>window.clearInterval(timer);
- },[]);
- const usage=useSource<UsageSummary>('/api/support/gebruikers?days=7',token,isCurrentToken,attempt);
+ const {query,today,label,days}=usePeriod();
+ const usage=useSource<UsageSummary>(`/api/support/gebruikers?${query}`,token,isCurrentToken,attempt);
  const growth=useSource<GrowthDashboard|{status:'collecting'}>('/api/support/dashboard?days=7',token,isCurrentToken,attempt);
- const signups=useSource<SignupWeeks>('/api/support/dashboard/signups?weeks=4',token,isCurrentToken,attempt);
+ const signups=useSource<SignupWeeks>(`/api/support/dashboard/signups?${query}`,token,isCurrentToken,attempt);
 
- const learners=usage?.data?newLearners(usage.data.days,7):null;
- const rows=usage?.data?newLearnerRows(usage.data.days):[];
+ const learners=usage?.data?newLearners(usage.data.days,days):null;
+ const rows=usage?.data?newLearnerRows(usage.data.days,days):[];
  const schools=growth?.data?.status==='ready'?growth.data:null;
  const collecting=growth?.data?.status==='collecting';
- const week=signups?.data?recentSignups(signups.data.signups,signups.data.captured_at,7):null;
+
+ const activity=useSource<{northStar:{active:number|null};metrics:import('@/lib/conversion-metrics').Metric[]}>(`/api/support/gebruik/conversies?${query}&doelgroep=leerlingen`,token,isCurrentToken,attempt);
+ const schoolPeriod=useSource<{active:number;new:number}>(`/api/support/dashboard?${query}`,token,isCurrentToken,attempt);
+ const retention=activity?.data?.metrics.find(m=>m.id==='retention1');
  const cases=schools?.journey?.support_summary;
  const waiting=(load:Load<unknown>|null)=>!load?'Laden…':load.error?'Niet beschikbaar':undefined;
 
  return <>
+  <PeriodBar/>
   {schools&&schools.attention.length>0&&<Banner tone="warn">{schools.attention.length===1?'1 rijschool heeft':`${schools.attention.length} rijscholen hebben`} aandacht nodig.</Banner>}
-  <Kpis>
-   <Kpi label={!learners||learners.latestDay===today?'Nieuwe leerlingen vandaag':`Nieuwe leerlingen · ${day(learners.latestDay)}`} value={learners?learners.today.total:'—'}
-    note={learners?`${learners.today.withoutSchool} zonder rijschool · ${learners.today.withSchool} met rijschool`:waiting(usage)??'Nog geen dagcijfers'}/>
-   <Kpi label="Zonder rijschool · 7 dagen" value={learners?learners.period.withoutSchool:'—'} tone={learners?'info':undefined}
-    note={learners?'Nieuwe leerlingen die zich zelf aanmeldden':waiting(usage)??'Nog geen dagcijfers'}/>
-   <Kpi label="Met rijschool · 7 dagen" value={learners?learners.period.withSchool:'—'}
-    note={learners?'Nieuwe leerlingen gekoppeld aan een rijschool':waiting(usage)??'Nog geen dagcijfers'}/>
-   <Kpi label="Nieuwe rijscholen · 7 dagen" value={week?week.length:'—'} tone={week&&week.length>0?'ok':undefined}
-    note={week?'Inschrijvingen via de website':waiting(signups)}/>
+  <Kpis columns={3}>
+   <Kpi label="Nieuwe leerlingen" value={learners?learners.period.total:'—'}
+    note={learners?`${learners.period.withoutSchool} zonder rijschool · ${learners.period.withSchool} met rijschool`:waiting(usage)??'Nog geen dagcijfers'}/>
+   <Kpi label="Actieve leerlingen" value={activity?.data?.northStar.active??'—'} note={waiting(activity)??(activity?.data?.northStar.active==null?'Appmeting ontbreekt':'Unieke leerlingen met scherm- of knopgebruik')}/>
+   <Kpi label="Volgende dag terug" value={retention?.current!=null?retention.current.toLocaleString('nl-NL',{maximumFractionDigits:1})+'%':'—'}
+    note={waiting(activity)??(retention?.current!=null?`${retention.numerator} van ${retention.denominator} dagstarts`:'Nog geen volledige meting')}/>
+   <Kpi label="Nieuwe rijscholen" value={schoolPeriod?.data?.new??'—'} note={waiting(schoolPeriod)??'Aangemaakte rijschoolaccounts'}/>
+   <Kpi label="Actieve rijscholen" value={schoolPeriod?.data?.active??'—'} note={waiting(schoolPeriod)??'Minstens één les aangemaakt'}/>
+   <Kpi label="Hulpvragen · nu" value={cases?.open??'—'} note={waiting(growth)??(cases?`${cases.due} op te volgen`:'Stand ontbreekt')}/>
   </Kpis>
-  {learners&&learners.period.unknown>0&&<Note>Daarnaast {learners.period.unknown} nieuwe {learners.period.unknown===1?'leerling':'leerlingen'} in 7 dagen waarvan niet is vastgelegd of er een rijschool bij hoorde.</Note>}
+  <p><Link className={local.more} href="/support/gebruik">Appgebruik en terugkeer →</Link></p>
+  {learners&&learners.period.unknown>0&&<Note>In het totaal zitten ook {learners.period.unknown} nieuwe {learners.period.unknown===1?'leerling':'leerlingen'} in deze periode waarvan niet is vastgelegd of er een rijschool bij hoorde.</Note>}
 
   <Grid>
-   <Panel id="leerlingen-per-dag" title="Nieuwe leerlingen per dag" note="Laatste 7 dagen, ingedeeld bij aanmelding."
+   <Panel id="leerlingen-per-dag" title="Nieuwe leerlingen per dag" note={label+" · indeling bij aanmelding"}
     actions={<Link className={local.more} href="/support/dashboard/gebruikers">Groei en grafieken →</Link>}>
     {!usage?<StateMessage>Leerlingcijfers laden…</StateMessage>:usage.error?<StateMessage error={usage.error} onRetry={retry}/>
     :rows.length===0?<Empty>Er zijn nog geen dagcijfers beschikbaar.</Empty>
@@ -90,15 +89,15 @@ export default function Today({token,isCurrentToken}:{token:string;isCurrentToke
   </Grid>
 
   <Grid>
-   <Panel id="nieuwe-rijscholen" title="Nieuwe rijscholen en waar ze staan" note="Inschrijvingen via de website, laatste 4 weken."
+   <Panel id="nieuwe-rijscholen" title="Nieuwe rijscholen en waar ze staan" note={label+" · via de website"}
     actions={<Link className={local.more} href="/support/dashboard/inschrijvingen">Alle aanmeldingen →</Link>}>
     {!signups?<StateMessage>Inschrijvingen laden…</StateMessage>:signups.error?<StateMessage error={signups.error} onRetry={retry}/>
-    :!signups.data||signups.data.signups.length===0?<Empty>Geen inschrijvingen in de laatste 4 weken.</Empty>
+    :!signups.data||signups.data.signups.length===0?<Empty>Geen inschrijvingen in deze periode.</Empty>
     :<><Rows>{newestSignups(signups.data.signups).slice(0,8).map(signup=><Row key={`${signup.created_at}:${signup.name}`} title={signup.name} sub={signup.city??undefined}
        meta={<time dateTime={signup.created_at}>{dayLabel(signup.created_at)}</time>} end={<Pill tone={stageTone(signup.stage)}>{stageLabels[signup.stage]}</Pill>}/>)}</Rows>
       {signups.data.signups.length>8&&<Note>{signups.data.signups.length-8} eerdere inschrijvingen staan bij Alle aanmeldingen.</Note>}</>}
    </Panel>
-   <Panel id="hulpvragen" title="Hulpvragen" note="Vastgelegde vragen van rijscholen."
+   <Panel id="hulpvragen" title="Hulpvragen · huidige stand" note="Vastgelegde vragen van rijscholen."
     actions={<Link className={local.more} href="/support/dashboard/journey">Hulpvragen openen →</Link>}>
     {!growth?<StateMessage>Hulpvragen laden…</StateMessage>:growth.error?<StateMessage error={growth.error} onRetry={retry}/>
     :!cases?<Empty>De stand van de hulpvragen is hier nu niet beschikbaar. Open Hulpvragen voor het overzicht.</Empty>
@@ -112,7 +111,8 @@ export default function Today({token,isCurrentToken}:{token:string;isCurrentToke
   <div className={local.refresh}><Button onClick={retry}>Vernieuwen</Button></div>
   <Footer>
    {usage?.data&&<>Leerlingen bijgewerkt: {usageDate(usage.data.captured_at)}. </>}
-   {schools&&<>Rijscholen gemeten: {usageDate(schools.captured_at)}. </>}
+   <PeriodBar/>
+  {schools&&<>Rijscholen gemeten: {usageDate(schools.captured_at)}. </>}
    Testaccounts en testscholen tellen niet mee. Alle tijden Nederlandse tijd.
   </Footer>
  </>;
