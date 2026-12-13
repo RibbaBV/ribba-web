@@ -47,7 +47,7 @@ test('oud verzoek is direct ongeldig bij refresh, signout en unmount, vóór een
   assert.equal(tokenState.isCurrentToken(next.access_token), false);
 });
 test('refresh vervangt het token; verlopen MFA en signout verbergen data', async t => {
-  t.mock.method(globalThis, 'fetch', async () => ({ ok: false }));
+  t.mock.method(globalThis, 'fetch', async () => ({ ok: false, status:403 }));
   const cleanup = SupportHarness();
   const fresh = session(); callback('SIGNED_IN', fresh);
   assert.deepEqual(values, [fresh.access_token, 'ok']);
@@ -91,5 +91,21 @@ test('een wachtwoordsessie krijgt pas na servercontrole toegang en verliest die 
   t.mock.method(Date, 'now', () => now + 1000);
   tick();
   assert.deepEqual(values, [null, 'geen-toegang']);
+  cleanup();
+});
+
+test('tijdelijke storing tijdens browsercontrole geeft pas toegang na geslaagde herhaling',async t=>{
+  let calls=0;
+  t.mock.method(globalThis,'fetch',async()=>{
+    if(++calls===1)throw new Error('offline');
+    return {ok:true,json:async()=>({expiresAt:Date.now()+60000})};
+  });
+  const cleanup=SupportHarness();
+  const token='h.'+Buffer.from(JSON.stringify({aal:'aal1'})).toString('base64url')+'.s';
+  callback('SIGNED_IN',{access_token:token});
+  assert.deepEqual(values,[null,'laden']);
+  await new Promise(resolve=>setTimeout(resolve,400));
+  assert.equal(calls,2);
+  assert.deepEqual(values,[token,'ok']);
   cleanup();
 });

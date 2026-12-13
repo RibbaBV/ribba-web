@@ -16,6 +16,7 @@ export default function Settings(){
 function Session({token}:{token:string}){
   const [expires,setExpires]=useState<number|null>();
   const [message,setMessage]=useState('');
+  const [revoked,setRevoked]=useState<'local'|'global'|null>(null);
   const [busy,setBusy]=useState(false);
   useEffect(()=>{
     const controller=new AbortController();
@@ -32,11 +33,12 @@ function Session({token}:{token:string}){
     if(forget==='global'&&!window.confirm('Alle vertrouwde browsers vergeten en op alle apparaten uitloggen?'))return;
     setBusy(true);
     try{
-      if(forget!=='none'){
+      if(forget!=='none' && revoked!==forget && revoked!=='global'){
         const res=await fetch('/api/support/trusted-browser'+(forget==='global'?'?scope=all':''),{
           method:'DELETE',headers:{Authorization:'Bearer '+token}
         });
         if(!res.ok)throw new Error();
+        setRevoked(forget);
         setExpires(null);
       }
       const {error}=await getSupabase().auth.signOut({scope:forget==='global'?'global':'local'});

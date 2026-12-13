@@ -35,10 +35,10 @@ export function Kpis({children,columns=4}:{children:ReactNode;columns?:2|3|4}){
  return <div className={k.kpis} style={{['--kpi-cols' as string]:columns}}>{children}</div>;
 }
 /** Eén kerncijfer: label, groot getal, en een korte toelichting of verschil. */
-export function Kpi({label,value,note,tone,delta}:{label:string;value:ReactNode;note?:ReactNode;tone?:'ok'|'info'|'warn'|'bad';delta?:{value:number;suffix:string}}){
+export function Kpi({label,value,note,tone,delta,href}:{href?:string;label:string;value:ReactNode;note?:ReactNode;tone?:'ok'|'info'|'warn'|'bad';delta?:{value:number;suffix:string}}){
  return <article className={k.kpi}>
-  <span className={k.kpiLabel}>{label}</span>
-  <strong className={`${k.kpiValue} ${tone?k[`text_${tone}`]:''}`}>{value}</strong>
+  <span className={k.kpiLabel}>{href?<Link className={k.kpiLink} href={href}>{label} ↗</Link>:label}</span>
+  <strong className={`${k.kpiValue} ${typeof value==='string'&&value.length>10?k.kpiMessage:''} ${tone?k[`text_${tone}`]:''}`}>{value}</strong>
   {delta?<span className={`${k.delta} ${delta.value>0?k.deltaUp:delta.value<0?k.deltaDown:''}`}>{delta.value>0?'+':''}{delta.value} {delta.suffix}</span>
    :note&&<small className={k.kpiNote}>{note}</small>}
  </article>;

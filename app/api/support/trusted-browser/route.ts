@@ -24,8 +24,12 @@ async function authenticate(req: NextRequest) {
 export async function GET(req: NextRequest) {
   const auth = await authenticate(req);
   if (!auth) return supportJson({ expiresAt: null }, 403);
-  const expiresAt = await trustedBrowserExpiry(req, auth.supabase, auth.user.id);
-  return supportJson({ expiresAt });
+  try {
+    const expiresAt = await trustedBrowserExpiry(req, auth.supabase, auth.user.id, true);
+    return supportJson({ expiresAt });
+  } catch {
+    return supportJson({ expiresAt: null }, 503);
+  }
 }
 
 export async function POST(req: NextRequest) {

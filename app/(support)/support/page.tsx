@@ -366,7 +366,7 @@ export default function SupportPage() {
     );
   }
 
-  return <SchoolOverview scholen={scholen} fout={browserMelding || fout} toonIntern={toonIntern}
+  return <SchoolOverview scholen={scholen} fout={[browserMelding,fout].filter(Boolean).join(' ')} toonIntern={toonIntern}
     onToonIntern={setToonIntern} onUitloggen={uitloggen} />;
 }
 

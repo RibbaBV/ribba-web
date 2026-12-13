@@ -241,7 +241,7 @@ export default function SchoolDetailView({ id, detail, events }: { id: string; d
       </Panel>}
 
       {section === 'account' && <Panel id="instructeurs" title="Instructeurs" note="Namen en e-mailadressen horen bij niveau 1 en staan hier bewust niet.">
-        {detail.instructeurs.length === 0 ? <Empty>Geen instructeurs gekoppeld.</Empty> : <div className={kit.tableWrap}><table className={kit.table}>
+        {detail.instructeurs.length === 0 ? <Empty>Geen instructeurs gekoppeld.</Empty> : <div tabIndex={0} role="region" aria-label="Instructeurs" className={kit.tableWrap}><table className={kit.table}>
           <thead><tr><th scope="col">Rol</th><th scope="col">Status</th><th scope="col">Bevestigd</th><th scope="col">Laatst actief</th></tr></thead>
           <tbody>{detail.instructeurs.map((i, n) => <tr key={n}><td>{i.rol ?? '—'}</td><td>{i.status ?? '—'}</td><td>{i.account_bevestigd ? 'ja' : 'nee'}</td><td>{moment(i.laatste_activiteit)}</td></tr>)}</tbody>
         </table></div>}
@@ -265,7 +265,7 @@ export default function SchoolDetailView({ id, detail, events }: { id: string; d
       </Panel>}
 
       {section === 'activiteit' && <Panel id="gebeurtenissen" title="Gebeurtenissen" note="Facturatie, webhooks, CBR en SnelStart. Van de CBR-synchronisatie alleen de momenten waarop hij omsloeg — die draait elk uur. Een fout krijgt het label Hersteld zodra een latere geslaagde run van hetzelfde type is vastgelegd.">
-        {events.length === 0 ? <Empty>Geen gebeurtenissen vastgelegd.</Empty> : <div className={kit.tableWrap}><table className={kit.table}>
+        {events.length === 0 ? <Empty>Geen gebeurtenissen vastgelegd.</Empty> : <div tabIndex={0} role="region" aria-label="Gebeurtenissen" className={kit.tableWrap}><table className={kit.table}>
           <thead><tr><th scope="col">Wanneer</th><th scope="col">Bron</th><th scope="col">Soort</th><th scope="col">Details</th></tr></thead>
           <tbody>{withCbrRecovery(events).map((e, n) => <tr key={n} className={e.ok || e.hersteldOp ? undefined : styles.fout}>
             <td className={styles.nowrap}>{moment(e.wanneer)}</td>

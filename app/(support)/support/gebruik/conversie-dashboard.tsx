@@ -12,7 +12,7 @@ export default function ConversieDashboard({token,isCurrentToken,filters,tab}:{
  const [revision,refresh]=useState(0);
  const [response,setResponse] = useState<{key:string;data?:ConversionReport;error?:string;denied?:boolean}|null>(null);
  const key = `${token}|${filters}`;
- useEffect(() => { const timer=setInterval(()=>refresh(n=>n+1),300_000);return()=>clearInterval(timer); },[]);
+ useEffect(() => { const timer=setInterval(()=>{if(document.visibilityState==='visible')refresh(n=>n+1)},300_000);return()=>clearInterval(timer); },[]);
  useEffect(()=>{
   const controller = new AbortController();
   void fetch(`/api/support/gebruik/conversies?${filters}`,{headers:{Authorization:`Bearer ${token}`},cache:'no-store',signal:controller.signal})
@@ -56,8 +56,8 @@ export function ConversieOverzicht({data,tab='Conversie'}:{data:ConversionReport
      <Note>Een geopend scherm laat zien tot welke stap iemand kwam. Een geopend formulier kan nog onafgemaakt zijn.</Note>}
     <Kpis columns={3}>{metrics.map(m=><Kpi key={m.id} label={m.id.startsWith('retention')?'Terug na '+m.id.slice(9)+(m.id==='retention1'?' dag':' dagen'):m.title}
       value={display(m)} note={m.current!==null?
-       (m.unit==='percent'?m.numerator+' van '+m.denominator+' · ':'')+m.sampleDays+' volledige meetdag(en)':
-       m.daily.at(-1)?.provisional?'Wacht tot de meetdag voorbij is':'Onvoldoende gegevens'}/>)}</Kpis>
+       (m.unit==='percent'?m.numerator+' van '+m.denominator+' · ':'')+m.sampleDays+(m.sampleDays===1?' volledige meetdag':' volledige meetdagen'):
+       m.daily.at(-1)?.provisional?'Wacht tot de meetdag voorbij is':m.daily.some(p=>p.reason==='empty')?'Niemand begon aan deze stap':'Onvoldoende gegevens'}/>)}</Kpis>
     <Note>* Voorlopig. Eén gebruiker kan op meerdere dagen meetellen. {data.historyStart?'Appmetingen sinds '+new Date(data.historyStart).toLocaleDateString('nl-NL',{timeZone:'Europe/Amsterdam'})+'. De eerste dag is onvolledig.':'Geen meetgeschiedenis beschikbaar.'}</Note>
   </Panel>
   {metric&&<section className={styles.chartPanel}>

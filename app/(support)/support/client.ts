@@ -23,16 +23,22 @@ export function getSupabase(): SupabaseClient {
 export type SessieStatus = 'laden' | 'ok' | 'geen-toegang';
 
 export async function rememberedBrowserExpiry(accessToken: string): Promise<number | null> {
-  try {
-    const res = await fetch('/api/support/trusted-browser', {
-      headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store',
-    });
-    if (!res.ok) return null;
-    const { expiresAt } = await res.json();
-    return typeof expiresAt === 'number' && expiresAt > Date.now() ? expiresAt : null;
-  } catch {
-    return null;
+  for(let attempt=0;attempt<3;attempt++){
+    try {
+      const res = await fetch('/api/support/trusted-browser', {
+        headers:{Authorization:`Bearer ${accessToken}`},cache:'no-store',signal:AbortSignal.timeout(6000),
+      });
+      if(res.ok){
+        const {expiresAt}=await res.json();
+        return typeof expiresAt==='number' && expiresAt>Date.now()?expiresAt:null;
+      }
+      if(res.status<500)return null;
+    } catch {
+      // Bij een tijdelijke netwerkfout blijven alle gegevens afgeschermd.
+    }
+    if(attempt<2)await new Promise(resolve=>setTimeout(resolve,300*(attempt+1)));
   }
+  return null;
 }
 
 // De API controleert het sessietoken en de browsercookie vóór iedere inzage.

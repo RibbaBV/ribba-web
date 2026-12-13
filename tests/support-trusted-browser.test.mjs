@@ -45,7 +45,7 @@ test('verlopen, ingetrokken en onleesbare registraties verlenen geen toegang', a
   assert.equal(await trustedBrowserExpiry(request(), database(null, new Error('offline')), user), null);
 });
 
-test('registratie na TOTP overleeft een nieuwe wachtwoordsessie en kan worden ingetrokken', async () => {
+test('registratie na TOTP overleeft een nieuwe wachtwoordsessie en kan worden ingetrokken', async t => {
   const rows = new Map();
   let activeUser = user;
   const supabase = {
@@ -75,6 +75,7 @@ test('registratie na TOTP overleeft een nieuwe wachtwoordsessie en kan worden in
   mock.module('../lib/support-auth.ts', { namedExports: { getServiceClient: () => supabase } });
   const { POST, GET, DELETE } = await import('../app/api/support/trusted-browser/route.ts');
   const verifiedAt = Math.floor(Date.now() / 1000);
+  t.mock.method(Date,'now',()=>verifiedAt*1000+500);
   const authorization = (aal, timestamp = verifiedAt) =>
     'Bearer a.' + Buffer.from(JSON.stringify({ aal, amr: [{ method: 'totp', timestamp }] })).toString('base64url') + '.b';
   function send(auth, cookie, scope = '') {
@@ -92,7 +93,7 @@ test('registratie na TOTP overleeft een nieuwe wachtwoordsessie en kan worden in
   assert.match(setCookie, /Secure/i);
   assert.match(setCookie, /HttpOnly/i);
   assert.match(setCookie, /SameSite=Strict/i);
-  assert.match(setCookie, /Max-Age=259199[89]/i);
+  assert.match(setCookie, /Max-Age=2591999/i);
   const cookie = setCookie.split(';')[0];
   const saved = [...rows.values()][0];
   assert.equal(saved.token_hash, trustedBrowserHash(cookie.split('=')[1]));

@@ -20,14 +20,16 @@ export function readTrustedBrowserHash(req: NextRequest, userId: string): string
 }
 
 export async function trustedBrowserExpiry(
-  req: NextRequest, supabase: SupabaseClient, userId: string,
+  req: NextRequest, supabase: SupabaseClient, userId: string, reportFailure = false,
 ): Promise<number | null> {
   const hash = readTrustedBrowserHash(req, userId);
   if (!hash) return null;
   const { data, error } = await supabase.from('support_trusted_browsers')
     .select('expires_at').eq('token_hash', hash).eq('user_id', userId)
     .gt('expires_at', new Date().toISOString()).maybeSingle();
-  if (error || !data) return null;
+  if (error && reportFailure) throw new Error('Browsercontrole tijdelijk niet beschikbaar');
+  if (error) return null;
+  if (!data) return null;
   const expiry = Date.parse(data.expires_at);
   return expiry > Date.now() ? expiry : null;
 }

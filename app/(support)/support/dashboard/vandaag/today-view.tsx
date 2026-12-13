@@ -18,7 +18,7 @@ const day=(value:string)=>new Date(`${value}T12:00:00Z`).toLocaleDateString('nl-
 
 /** Haalt één bestaande supportbron op binnen de huidige sessie; een nieuwe sessie ziet nooit oude data. */
 export function useSource<T>(url:string,token:string,isCurrentToken:(token:string)=>boolean,attempt:number):Load<T>|null{
- const key=`${token}|${url}|${attempt}`;
+ const key=`${token}|${url}`;
  const [result,setResult]=useState<{key:string}&Load<T>|null>(null);
  useEffect(()=>{
   const controller=new AbortController();
@@ -27,7 +27,7 @@ export function useSource<T>(url:string,token:string,isCurrentToken:(token:strin
    .then(({res,body})=>{if(!controller.signal.aborted&&isCurrentToken(token))setResult({key,...(res.ok?{data:body as T}:{error:body.error??'Laden mislukt.'})});})
    .catch(()=>{if(!controller.signal.aborted&&isCurrentToken(token))setResult({key,error:'Geen verbinding. Probeer opnieuw.'});});
   return()=>controller.abort();
- },[url,token,isCurrentToken,key]);
+ },[url,token,isCurrentToken,key,attempt]);
  return result?.key===key?result:null;
 }
 
@@ -54,16 +54,16 @@ export default function Today({token,isCurrentToken}:{token:string;isCurrentToke
   <PeriodBar/>
   {schools&&schools.attention.length>0&&<Banner tone="warn">{schools.attention.length===1?'1 rijschool heeft':`${schools.attention.length} rijscholen hebben`} aandacht nodig.</Banner>}
   <Kpis columns={3}>
-   <Kpi label="Nieuwe leerlingen" value={learners?learners.period.total:'—'}
+   <Kpi href="/support/dashboard/gebruikers" label="Nieuwe leerlingen" value={learners?learners.period.total:'—'}
     note={learners?`${learners.period.withoutSchool} zonder rijschool · ${learners.period.withSchool} met rijschool`:waiting(usage)??'Nog geen dagcijfers'}/>
-   <Kpi label="Actieve leerlingen" value={activity?.data?.northStar.active??'—'} note={waiting(activity)??(activity?.data?.northStar.active==null?'Appmeting ontbreekt':'Unieke leerlingen met scherm- of knopgebruik')}/>
-   <Kpi label="Volgende dag terug" value={retention?.current!=null?retention.current.toLocaleString('nl-NL',{maximumFractionDigits:1})+'%':'—'}
+   <Kpi href="/support/gebruik" label="Leerlingen met apphandelingen" value={activity?.data?.northStar.active??'—'} note={waiting(activity)??(activity?.data?.northStar.active==null?'Appmeting ontbreekt':'Unieke leerlingen met scherm- of knopgebruik')}/>
+   <Kpi href="/support/gebruik?rapport=terugkeer" label="Volgende dag terug" value={retention?.current!=null?retention.current.toLocaleString('nl-NL',{maximumFractionDigits:1})+'%':'—'}
     note={waiting(activity)??(retention?.current!=null?`${retention.numerator} van ${retention.denominator} dagstarts`:'Nog geen volledige meting')}/>
-   <Kpi label="Nieuwe rijscholen" value={schoolPeriod?.data?.new??'—'} note={waiting(schoolPeriod)??'Aangemaakte rijschoolaccounts'}/>
-   <Kpi label="Actieve rijscholen" value={schoolPeriod?.data?.active??'—'} note={waiting(schoolPeriod)??'Minstens één les aangemaakt'}/>
-   <Kpi label="Hulpvragen · nu" value={cases?.open??'—'} note={waiting(growth)??(cases?`${cases.due} op te volgen`:'Stand ontbreekt')}/>
+   <Kpi href="/support/dashboard" label="Nieuwe rijscholen" value={schoolPeriod?.data?.new??'—'} note={waiting(schoolPeriod)??'Aangemaakte rijschoolaccounts'}/>
+   <Kpi href="/support/dashboard" label="Actieve rijscholen" value={schoolPeriod?.data?.active??'—'} note={waiting(schoolPeriod)??'Minstens één les aangemaakt'}/>
+   <Kpi href="/support/dashboard/journey" label="Hulpvragen · nu" value={cases?.open??'—'} note={waiting(growth)??(cases?`${cases.due} op te volgen`:'Stand ontbreekt')}/>
   </Kpis>
-  <p><Link className={local.more} href="/support/gebruik">Appgebruik en terugkeer →</Link></p>
+  {(activity?.error||schoolPeriod?.error)&&<StateMessage error={activity?.error??schoolPeriod?.error} onRetry={retry}/>}
   {learners&&learners.period.unknown>0&&<Note>In het totaal zitten ook {learners.period.unknown} nieuwe {learners.period.unknown===1?'leerling':'leerlingen'} in deze periode waarvan niet is vastgelegd of er een rijschool bij hoorde.</Note>}
 
   <Grid>
@@ -71,7 +71,7 @@ export default function Today({token,isCurrentToken}:{token:string;isCurrentToke
     actions={<Link className={local.more} href="/support/dashboard/gebruikers">Groei en grafieken →</Link>}>
     {!usage?<StateMessage>Leerlingcijfers laden…</StateMessage>:usage.error?<StateMessage error={usage.error} onRetry={retry}/>
     :rows.length===0?<Empty>Er zijn nog geen dagcijfers beschikbaar.</Empty>
-    :<div className={kit.tableWrap}><table className={kit.table}>
+    :<div tabIndex={0} role="region" aria-label="Nieuwe leerlingen per dag" className={kit.tableWrap}><table className={kit.table}>
       <thead><tr><th scope="col">Dag</th><th scope="col" className={local.right}>Zonder rijschool</th><th scope="col" className={local.right}>Met rijschool</th><th scope="col" className={local.right}>Totaal</th></tr></thead>
       <tbody>{rows.map(row=><tr key={row.day}><th scope="row" className={local.day}>{row.day===today?'Vandaag':day(row.day)}</th>
        <td className={kit.num}>{row.withoutSchool}</td><td className={kit.num}>{row.withSchool}</td>

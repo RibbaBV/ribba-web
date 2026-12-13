@@ -82,7 +82,8 @@ function Logboek({antwoord,laden,terug,opnieuw}:{antwoord:Antwoord<TegoedLogboek
    actions={data.potjes.length>0&&(negatief>0?<Pill tone="bad">{negatief===1?'1 potje negatief':`${negatief} potjes negatief`}</Pill>:<Pill tone="ok">Geen negatieve potjes</Pill>)}>
    {data.potjes.length===0?<Empty>Deze leerling heeft geen potjes.</Empty>:<div className={local.potjes}>{data.potjes.map(p=><Potje key={p.bucket_id} p={p}/>)}</div>}
   </Panel>
-  <Panel id="regels-title" title="Wijzigingen" note={`Nieuwste bovenaan. Het logboek loopt sinds ${data.logboek_sinds?tijd(data.logboek_sinds):'11 nov 2026'}; wat daarvóór gebeurde staat er niet in.${data.totaal>data.regels.length?` De laatste ${data.regels.length} van ${data.totaal} wijzigingen.`:''}`}
+  {data.totaal>data.regels.length&&<Note>Je ziet de laatste {data.regels.length} van {data.totaal} wijzigingen. De filters gelden voor die selectie.</Note>}
+  <Panel id="regels-title"  title="Wijzigingen" note={`Nieuwste bovenaan. Het logboek loopt sinds ${data.logboek_sinds?tijd(data.logboek_sinds):'11 nov 2026'}; wat daarvóór gebeurde staat er niet in.${data.totaal>data.regels.length?` De laatste ${data.regels.length} van ${data.totaal} wijzigingen.`:''}`}
    actions={data.potjes.length>1&&<label className={kit.inlineField}>Potje<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="alle">Alle potjes</option>{data.potjes.map(p=><option key={p.bucket_id} value={p.bucket_id}>{p.potje}</option>)}</select></label>}>
    <label className={kit.inlineField}>Oorzaak<select value={changes} onChange={e=>setChanges(e.target.value)}>
     <option value="alle">Alle oorzaken</option>{[...new Set(data.regels.map(r=>r.oorzaak))].map(key=><option key={key} value={key}>{oorzaakLabel(key)}</option>)}

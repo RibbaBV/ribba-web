@@ -1,4 +1,5 @@
 'use client';
+import {amsterdamDay} from '@/lib/conversion-metrics';
 import {useRef,useState} from 'react';
 import Link from 'next/link';
 import {useSupportNavigationGuard,useSupportNavigationConfirm} from '../../support-shell';
@@ -8,6 +9,8 @@ import styles from './journey.module.css';
 const format=(s:string)=>new Date(s).toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam',dateStyle:'medium',timeStyle:'short'});
 const initial:CaseInput={version:1,topic:'packages',blocker:'how_to',assistance:'explanation',resolution:'pending',status:'open',minutes:5,follow_up:null};
 export default function JourneyView({token,school,onSchool,unauthorized,error,data,notice,onRetry,onSave}:{token:string|null;school:string;onSchool:(id:string)=>void;unauthorized:boolean;error?:string;data?:JourneyData;notice:string|null;onRetry:()=>void;onSave:(id:string,revision:number,input:CaseInput)=>Promise<void>}){
+ const [onlyDue,setOnlyDue]=useState(false);
+ const visibleCases=data?.cases.filter(c=>!onlyDue||(c.status==='open'&&c.follow_up&&c.follow_up<=amsterdamDay(data.captured_at)))??[];
  const confirmLeave=useSupportNavigationConfirm();
  const onvolledig=!!data&&(!data.quality.enabled||data.quality.triggers_active!==7||data.quality.failures_30d>0);
  return <Page>
@@ -26,7 +29,8 @@ export default function JourneyView({token,school,onSchool,unauthorized,error,da
    </Kpis>
    {school&&<Panel id="vastleggen" title="Hulpvraag vastleggen" note="Korte registratie van bijvoorbeeld een WhatsApp-gesprek. Gebruik de categorieën; er wordt geen gespreksinhoud opgeslagen."><CaseForm key={`${token}:${school}`} onSave={onSave}/></Panel>}
    <Panel id="registraties" title={school?'Supportregistraties':'Openstaande hulpvragen · nu'} note="Maximaal 100 registraties. Open vragen en eerstvolgende afspraken staan bovenaan.">
-    {data.cases.length===0?<Empty>Geen supportregistraties in dit overzicht.</Empty>:<ul className={styles.cases}>{data.cases.map(c=><li className={styles.case} key={c.id}>
+    <label className={kit.inlineField}><input type="checkbox" checked={onlyDue} onChange={event=>{if(confirmLeave())setOnlyDue(event.target.checked)}}/>Alleen vandaag of eerder opvolgen</label>
+    {visibleCases.length===0?<Empty>Geen supportregistraties in dit overzicht.</Empty>:<ul className={styles.cases}>{visibleCases.map(c=><li className={styles.case} key={c.id}>
      <div className={styles.caseHead}><strong>{topics[c.topic]}</strong><Pill tone={c.status==='open'?'warn':'ok'}>{c.status==='open'?'Open':'Afgerond'}</Pill></div>
      <p>{c.school_name} · {format(c.created_at)}</p>
      <p>{blockers[c.blocker]} · {assistance[c.assistance]} · {c.minutes} minuten</p>

@@ -8,7 +8,7 @@ export async function GET(req:NextRequest){
  const params=new URL(req.url).searchParams;
  const range=readPeriod(params);
  const days=parseUsageDays(new URL(req.url).searchParams.get('days'));
- return withSupportAccess(req,{action:'owner.posthog.summary',ownerOnly:true,level:0,targetType:'posthog_summary',meta:{days}},async()=>{
+ return withSupportAccess(req,{action:'owner.posthog.summary',ownerOnly:true,level:0,targetType:'posthog_summary',meta:range?{days:range.days,van:range.from,tot:range.to}:{days}},async()=>{
   if(!range&&(params.has('van')||params.has('tot')))throw new SupportRequestError('Kies een geldige periode.',400);
   if(days===null)throw new SupportRequestError('Kies 1, 7, 30 of 90 dagen.',400);
   try{return await readSupportPosthog(days,range);}

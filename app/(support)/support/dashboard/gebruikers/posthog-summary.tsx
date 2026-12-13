@@ -1,7 +1,7 @@
 'use client';
 import type {Period} from '@/lib/support-period';
 import {useEffect,useState} from 'react';
-import {Panel,Button,Note,Kpis,Kpi,Funnel,Explainer} from '../../ui/kit';
+import {Panel,Button,Note,Kpis,Kpi,Funnel,Explainer,kit} from '../../ui/kit';
 type Data={status:'ready'|'not_configured';rows:{event:string;label:string;occurrences:number;identities:number}[]};
 export default function PosthogSummary({token,isCurrentToken,period,refreshTrigger}:{refreshTrigger:number;token:string;isCurrentToken:(token:string)=>boolean;period:Period}){
  const days=period.query;
@@ -29,7 +29,7 @@ export default function PosthogSummary({token,isCurrentToken,period,refreshTrigg
  <Funnel steps={(current.data?.rows??[]).filter(r=>!['$exception','app_repeated_tap'].includes(r.event)).map(r=>({label:r.label,value:r.identities}))} max={Math.max(1,...(current.data?.rows??[]).filter(r=>!['$exception','app_repeated_tap'].includes(r.event)).map(r=>r.identities))}/>
  <h3>Mogelijke knelpunten</h3>
  <Kpis columns={2}>{[['$exception','Foutmeldingen'],['app_repeated_tap','Herhaald tikken']].map(([event,label])=>{const row=current.data?.rows.find(r=>r.event===event);return <Kpi key={event} label={label} value={row?.occurrences??'—'} tone={row?'warn':undefined} note={row?`${row.identities} unieke identiteiten`:'Geen gebeurtenissen gemeten; dit bewijst niet dat er geen problemen zijn'}/>;})}</Kpis>
- <Explainer title="Alle gemeten gebeurtenissen"><div style={{overflowX:'auto'}}><table style={{width:'100%',textAlign:'left'}}><thead><tr><th>Gebeurtenis</th><th>Aantal</th><th>Unieke identiteiten</th></tr></thead><tbody>{current.data?.rows.map(row=><tr key={row.event}><th scope="row">{row.label}</th><td>{row.occurrences}</td><td>{row.identities}</td></tr>)}</tbody></table></div></Explainer>
+ <Explainer title="Alle gemeten gebeurtenissen"><div style={{overflowX:'auto'}}><table className={kit.table}><caption>{period.label} · PostHog</caption><thead><tr><th>Gebeurtenis</th><th>Aantal</th><th>Unieke identiteiten</th></tr></thead><tbody>{current.data?.rows.map(row=><tr key={row.event}><th scope="row">{row.label}</th><td>{row.occurrences}</td><td>{row.identities}</td></tr>)}</tbody></table></div></Explainer>
  {!current.data?.rows.length&&<p>Geen gebeurtenissen gevonden in deze periode.</p>}
  </>}
  <Note>PostHog meet gebeurtenissen. Identiteiten kunnen ook anonieme bezoekers of testgebruikers bevatten; dit is geen telling van leerlingaccounts. Herhaald tikken is een mogelijk knelpunt, geen bewezen fout.</Note>

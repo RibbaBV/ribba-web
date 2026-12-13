@@ -9,7 +9,7 @@ export type ReceiptRow = { id: string; school_id: string; provider: string; even
 export type ReferralRow = { id: string; school_id: string | null; aangemeld_op: string; verdiend_op: string | null; void_op: string | null };
 export type Activity = {
  historyStart:string|null; active:number; engaged:number; events:number;
- daily:Record<string,Record<string,[number,number]>>;
+ daily:Record<string,Record<string,[number|null,number]>>;
  registrations:Record<string,number>;
 };
 export type ConversionSources = { activity?:Activity; capturedAt: string; events: AppEventRow[]; accounts: AccountRow[]; schools: SchoolRow[]; links: StudentLinkRow[]; receipts: ReceiptRow[]; referrals: ReferralRow[]; states: Record<'events' | 'accounts' | 'schools' | 'links' | 'receipts' | 'referrals', SourceState> };
@@ -80,14 +80,14 @@ export function buildConversionReport(sources: ConversionSources, days: number, 
  const dayEvents = (day: string) => byDay.get(day) ?? [];
  const available = sources.states.events.status === 'ready' && schoolsReady;
  const metricBase = (id: string, title: string, stage: string, definition: string, goal: string, next: string, evidence: Metric['evidence'] = 'measured', unit: Metric['unit'] = 'percent') => ({ id, title, stage, definition, goal, next, evidence, unit });
- const eventPoint = (id:string, day: string, count: () => { numerator: number; denominator: number }, lag = 0) => {
+ const eventPoint = (id:string, day: string, count: () => { numerator: number|null; denominator: number }, lag = 0) => {
   if (!available) return point(day, null, null, 'percent', false, 'unavailable');
   if (!historyDay || day <= historyDay) return point(day, null, null, 'percent', false, 'before_history');
   if (activity) {
    const [numerator,denominator]=activity.daily[day]?.[id] ?? [0,0];
    count=()=>({numerator,denominator});
   }
-  if (nextDay(day, lag) > today) return point(day, null, count().denominator, 'percent', true, 'maturing');
+  if (nextDay(day, lag) > today || (lag>0 && nextDay(day,lag)===today && activity)) return point(day, null, count().denominator, 'percent', true, 'maturing');
   const x = count(); return point(day, x.numerator, x.denominator, 'percent', nextDay(day, lag) >= today);
  };
  const metrics: Metric[] = [];
@@ -98,7 +98,7 @@ export function buildConversionReport(sources: ConversionSources, days: number, 
  const records = segment === 'leerlingen' ? sources.accounts.filter(a => a.role === 'student' && (includeInternal || !internalLearners.has(a.id))).map(a => ({ at: a.created_at })) : sources.schools.filter(s => includeInternal || !s.is_internal).map(s => ({ at: s.created_at }));
  const accountCounts = new Map<string, number>();
  for (const r of records) { const day = amsterdamDay(r.at); accountCounts.set(day, (accountCounts.get(day) ?? 0) + 1); }
- if(activity && segment==='leerlingen' && !includeInternal) {
+ if(activity && segment==='leerlingen') {
   accountCounts.clear();
   for(const [day,total] of Object.entries(activity.registrations)) accountCounts.set(day,total);
  }
@@ -107,8 +107,8 @@ export function buildConversionReport(sources: ConversionSources, days: number, 
  const start = segment === 'leerlingen' ? screen(['Theorie']) : screen(['Agenda']);
  const goal = segment === 'leerlingen' ? screen(['TheorieHoofdstuk']) : screen(['NewAppointment']);
  add({ ...metricBase('activation', segment === 'leerlingen' ? 'Theorie → hoofdstuk geopend' : 'Agenda → les aanmaken geopend', 'Activatie', 'Unieke gebruikers die na het startscherm op dezelfde Amsterdamse kalenderdag het doelscherm openen / unieke starters. Gedragsproxy, geen bevestigde afronding.', segment === 'leerlingen' ? 'Eerste theorieonderwerp aantoonbaar afgerond binnen 24 uur na registratie.' : 'Eerste eigen les aantoonbaar opgeslagen binnen 7 dagen na aanmelding.', 'Leg het eerste succesvolle businessresultaat append-only vast. Een klik of schermbezoek is geen opgeslagen resultaat.', 'proxy'), daily: dayKeys.map(day => eventPoint('activation', day, () => sameDayFunnel(dayEvents(day), day, start, goal))) });
- add({ ...metricBase('engagement', 'Waardevolle schermen / actieve gebruikers', 'Engagement', 'Gebruikers met hoofdstuk, oefenpoging, rijschooldetail, lesaanvraag, lesdetail of voortgang / gebruikers met ten minste één gemeten scherm/klik, per dag. Geen score of afronding.', 'Wekelijks terugkerende gebruikers die aantoonbaar leren, oefenen of een rijles regelen.', 'Vervang de schermproxy door bevestigde leer-/examen-/boekingsresultaten zodra deze historisch beschikbaar zijn.', 'proxy'), daily: dayKeys.map(day => eventPoint('engagement', day, () => { const e = dayEvents(day); return { numerator: uniqueUsers(e.filter(meaningful)).size, denominator: uniqueUsers(e).size }; })) });
- for (const lag of [1, 7, 30]) add({ ...metricBase(`retention${lag}`, `D${lag}-terugkeer`, 'Retentie', `Unieke actieve gebruikers op dag D die ook op D+${lag} een event hebben / actieve gebruikers op D. Bestaande én nieuwe gebruikers; geen signup-retentiecohort.`, `Meer gebruikers keren ${lag === 1 ? 'de volgende dag' : 'na '+lag+' dagen'} terug.`, 'Bekijk alleen uitgerijpte dagen en dezelfde doelgroep. Ontbrekende meetdagen blijven onbekend.'), daily: dayKeys.map(day => eventPoint(`retention${lag}`, day, () => { const a = uniqueUsers(dayEvents(day)), b = uniqueUsers(dayEvents(nextDay(day, lag))); return { numerator: [...a].filter(id => b.has(id)).length, denominator: a.size }; }, lag)) });
+ add({ ...metricBase('engagement', 'Les-, theorie- of oefenscherm geopend', 'Engagement', 'Gebruikers met hoofdstuk, oefenpoging, rijschooldetail, lesaanvraag, lesdetail of voortgang / gebruikers met ten minste één gemeten scherm/klik, per dag. Geen score of afronding.', 'Wekelijks terugkerende gebruikers die aantoonbaar leren, oefenen of een rijles regelen.', 'Vervang de schermproxy door bevestigde leer-/examen-/boekingsresultaten zodra deze historisch beschikbaar zijn.', 'proxy'), daily: dayKeys.map(day => eventPoint('engagement', day, () => { const e = dayEvents(day); return { numerator: uniqueUsers(e.filter(meaningful)).size, denominator: uniqueUsers(e).size }; })) });
+ for (const lag of [1, 7, 30]) add({ ...metricBase(`retention${lag}`, `D${lag}-terugkeer`, 'Retentie', `Van alle gebruikers die op een dag actief waren, welk deel was precies ${lag} ${lag===1?"dag":"dagen"} later opnieuw actief?`, `Meer gebruikers keren ${lag === 1 ? 'de volgende dag' : 'na '+lag+' dagen'} terug.`, 'Bekijk alleen uitgerijpte dagen en dezelfde doelgroep. Ontbrekende meetdagen blijven onbekend.'), daily: dayKeys.map(day => eventPoint(`retention${lag}`, day, () => { const a = uniqueUsers(dayEvents(day)), b = uniqueUsers(dayEvents(nextDay(day, lag))); return { numerator: [...a].filter(id => b.has(id)).length, denominator: a.size }; }, lag)) });
  add({ ...metricBase('lesson', 'Plannen-klik → planscherm', 'Engagement', 'Gebruikers met een vaste Les plannen-knop en daarna een planscherm, op dezelfde dag / unieke klikkers. Geen geboekte of aangevraagde les.', 'Planintentie → succesvol opgeslagen lesaanvraag.', 'Koppel een bevestigde lesaanvraag aan de start; onbekende knoppen tellen niet als planintentie.', 'proxy'), daily: dayKeys.map(day => eventPoint('lesson', day, () => sameDayFunnel(dayEvents(day), day, click(['home-les-plannen', 'praktijk-les-plannen-knop', 'planning-les-plannen']), screen(['StudentLesAanvraag', 'StudentBeschikbaarheid'])))) });
  add({ ...metricBase('comparison', 'Rijschool zoeken → aanvraagformulier', 'Engagement', 'Zoekers die later op dezelfde dag RijschoolAanvraag openen / unieke zoekers. Geen verstuurde aanvraag.', 'Vergelijker → succesvol verzonden informatieaanvraag.', 'Voeg de serverbevestiging van een verstuurde aanvraag toe; een formulier openen is nog geen lead.', 'proxy'), daily: dayKeys.map(day => eventPoint('comparison', day, () => sameDayFunnel(dayEvents(day), day, screen(['RijschoolZoeken']), screen(['RijschoolAanvraag'])))) });
  add({ ...metricBase('exam', 'Examenstart → resultaat bekeken', 'Engagement', 'Gebruikers die na ExamenStart dezelfde dag ExamenResultaat openen / unieke starters. Schermproxy, geen gevalideerde score of poging-ID.', 'Oefenexamen gestart → poging afgerond → opnieuw oefenen.', 'Registreer start en bevestigde afronding met één poging-ID. De huidige resultaten leven lokaal op het toestel.', 'proxy'), daily: dayKeys.map(day => eventPoint('exam', day, () => sameDayFunnel(dayEvents(day), day, screen(['ExamenStart']), screen(['ExamenResultaat'])))) });

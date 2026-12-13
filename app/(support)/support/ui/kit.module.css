@@ -142,3 +142,9 @@
 /* Een rustige subkop binnen een paneel. */
 .subhead{font-size:15px;font-weight:600;margin:24px 0 12px;padding-top:20px;border-top:1px solid var(--support-line)}
 @media(max-width:560px){.pairs{grid-template-columns:1fr;gap:2px}.pairs dd{margin-bottom:10px}.tabs{width:100%}}
+
+.kpi {position:relative;min-width:0;overflow-wrap:anywhere}
+.kpiLink {color:var(--support-link);text-decoration:none}
+.kpiLink::after {content:"";position:absolute;inset:0;border-radius:18px}
+.kpiLink:focus-visible::after,.kpiLink:hover::after {outline:2px solid var(--support-link)}
+.kpiMessage {font-size:20px;letter-spacing:normal;line-height:1.35}

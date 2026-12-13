@@ -18,7 +18,7 @@ export function resolvePeriod(choice:Choice,today=amsterdamDay(Date.now())) {
   const days=(Date.parse(to)-Date.parse(from))/86400000+1;
   const format=(day:string)=>new Date(day+'T12:00Z').toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric',timeZone:'Europe/Amsterdam'});
   const label=from===to?format(to):format(from)+' – '+format(to);
-  return {from,to,days,today,label,query:'van='+from+'&tot='+to,includesToday:to===today};
+  return {from,to,days,today,label,query:'van='+from+'&tot='+to+'&peildag='+today,includesToday:to===today};
 }
 
 export function readPeriod(params:URLSearchParams) {

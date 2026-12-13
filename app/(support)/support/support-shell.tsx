@@ -55,6 +55,12 @@ export function SupportFrame({ owner, path, dirty, children }: { owner: boolean;
   const activeKey = supportNavKey(path);
   const active = supportNav.find(item => item.key === activeKey)!;
   const activeSection = supportSectionHref(path);
+  useEffect(()=>{
+    if(owner&&window.matchMedia('(max-width:650px)').matches) {
+      const current=document.querySelector<HTMLElement>('nav[aria-label="Beheer"] a[aria-current]');
+      if(current?.parentElement)current.parentElement.scrollLeft=Math.max(0,current.offsetLeft-42);
+    }
+  },[owner,activeKey]);
   return (
     <div className={owner ? styles.shell : undefined} onClickCapture={event => {
         const link = (event.target as HTMLElement).closest('a');

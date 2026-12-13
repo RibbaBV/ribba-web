@@ -27,7 +27,7 @@ export default function ReturnPanel({token,isCurrentToken,period,refreshTrigger}
  const data=current?.data;
  const cards=[['retention1','Komt de volgende dag terug'],['retention7','Komt na een week terug'],['retention30','Komt na 30 dagen terug']] as const;
  return <Panel id="terugkeer" title="Komen leerlingen terug?" note={`Van de leerlingen die op een dag de app gebruikten: hoeveel deden dat later opnieuw. Startdagen · ${period.label}`}
-  actions={<Link href="/support/gebruik" style={{color:'var(--support-link, #a8ceff)',fontSize:13}}>Alle conversiecijfers →</Link>}>
+  actions={<Link href="/support/gebruik?rapport=terugkeer" style={{color:'var(--support-link, #a8ceff)',fontSize:13}}>Alle terugkeercijfers →</Link>}>
   {!data?<StateMessage error={current?.error} onRetry={()=>setAttempt(n=>n+1)}>Terugkeer laden…</StateMessage>
   :!returnSourceReady(data.quality?.sourceStates)?<StateMessage error="De appmetingen konden niet volledig worden gelezen. Er wordt geen terugkeer getoond." onRetry={()=>setAttempt(n=>n+1)}/>:<>
    <Kpis columns={3}>{cards.map(([id,label])=>{

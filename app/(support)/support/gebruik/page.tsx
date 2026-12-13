@@ -20,7 +20,8 @@ import { Empty, Page, PageHeader, Segmented, StateMessage, kit } from '../ui/kit
 import local from './gebruik.module.css';
 
 export default function GebruikPage() {
-  const [tab,setTab]=useState<'Appgebruik'|'Terugkeer'|'Conversie'>('Appgebruik');
+  const [tab,setTab]=useState<'Appgebruik'|'Terugkeer'|'Conversie'>(()=>
+    typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('rapport')==='terugkeer'?'Terugkeer':'Appgebruik');
   const [segment,setSegment]=useState<Segment>('leerlingen');
   const [intern,setIntern]=useState(false);
   const {query,label}=usePeriod();
@@ -59,20 +60,24 @@ function Gebruik({token,isCurrentToken,filters,label}:{token:string;isCurrentTok
  },[token,filters,poging,sleutel,isCurrentToken]);
  const zichtbaar=stand?.sleutel===sleutel?stand:null;
  const d=zichtbaar?.data;
+ useEffect(()=>{
+   const timer=setInterval(()=>{if(document.visibilityState==='visible')opnieuw(n=>n+1)},300_000);
+   return ()=>clearInterval(timer);
+ },[]);
  return <>
-      <div className={local.keuze}><strong>{label}</strong>{zichtbaar?.at&&<small>Bijgewerkt om {zichtbaar.at}</small>}<button className={kit.button} onClick={()=>opnieuw(n=>n+1)}>Verversen</button></div>
+      <div className={local.keuze} style={{marginTop:16}}><strong>{label}</strong>{zichtbaar?.at&&<small>Bijgewerkt om {zichtbaar.at}</small>}<button className={kit.button} onClick={()=>opnieuw(n=>n+1)}>Verversen</button></div>
     {!d ? <StateMessage error={zichtbaar?.fout} onRetry={() => opnieuw(n => n + 1)}>Gebruik laden…</StateMessage> : <>
       <p className={kit.note}>{d.totaal.gebeurtenissen.toLocaleString('nl-NL')} handelingen van {d.totaal.gebruikers} unieke gebruikers · {label}</p>
 
       <section className={local.block} aria-labelledby="scherm-titel">
         <h3 id="scherm-titel">Meest geopende schermen · {label}</h3>
-        <Tabel kop={['Scherm', 'Rol', 'Keer geopend', 'Door gebruikers']}
+        <Tabel key={filters} kop={['Scherm', 'Rol', 'Keer geopend', 'Door gebruikers']}
           rijen={d.schermen.map(s => [schermLabel(s.scherm), rolLabel(s.rol), s.keer, s.gebruikers])} />
       </section>
 
       <section className={local.block} aria-labelledby="knop-titel">
         <h3 id="knop-titel">Meest getikte knoppen · {label}</h3>
-        <Tabel kop={['Knop', 'Op scherm', 'Rol', 'Keer getikt', 'Door gebruikers']}
+        <Tabel key={filters} kop={['Knop', 'Op scherm', 'Rol', 'Keer getikt', 'Door gebruikers']}
           rijen={d.knoppen.map(k => [knopLabel(k.element).naam, schermLabel(k.scherm), rolLabel(k.rol), k.keer, k.gebruikers])} />
       </section>
 
@@ -89,7 +94,7 @@ function Tabel({ kop, rijen }: { kop: string[]; rijen: (string | number)[][] }) 
   const [sort,setSort]=useState<{index:number;direction:number}|null>(null);
   const ordered=sort?[...rijen].sort((a,b)=>sort.direction*String(a[sort.index]).localeCompare(String(b[sort.index]),'nl',{numeric:true})):rijen;
   if (rijen.length === 0) return <Empty>Nog geen gegevens in deze periode.</Empty>;
-  return <div className={kit.tableWrap}><table className={kit.table}>
+  return <div tabIndex={0} role="region" aria-label="Appgebruik" className={kit.tableWrap}><table className={kit.table}>
     <thead><tr>{kop.map((k,index) => <th key={k} scope="col" aria-sort={sort?.index===index?(sort.direction===1?'ascending':'descending'):'none'}>
       <button className={local.sort} onClick={()=>setSort({index,direction:sort?.index===index?-sort.direction:1})}>{k} {sort?.index===index?(sort.direction===1?'↑':'↓'):'↕'}</button>
     </th>)}</tr></thead>

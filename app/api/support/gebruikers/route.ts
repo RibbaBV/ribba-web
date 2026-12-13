@@ -7,7 +7,7 @@ export async function GET(req:NextRequest){
  const params=new URL(req.url).searchParams;
  const range=readPeriod(params);
  const days=parseUsageDays(new URL(req.url).searchParams.get('days'));
- return withSupportAccess(req,{action:'owner.usage.summary',ownerOnly:true,level:0,targetType:'usage_summary',meta:{days}},async({supabase,user})=>{
+ return withSupportAccess(req,{action:'owner.usage.summary',ownerOnly:true,level:0,targetType:'usage_summary',meta:range?{days:range.days,van:range.from,tot:range.to}:{days}},async({supabase,user})=>{
   if(!range&&(params.has('van')||params.has('tot')))throw new SupportRequestError('Kies een geldige periode.',400);
   if(days===null)throw new SupportRequestError('Kies 1, 7, 30 of 90 dagen.',400);
   const {data,error}=range?await supabase.rpc('owner_usage_range',{p_actor:user.id,p_from:range.from,p_to:range.to}):await supabase.rpc('owner_support_usage',{p_actor:user.id,p_days:usageRpcDays(days)});

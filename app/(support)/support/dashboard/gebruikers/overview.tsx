@@ -17,6 +17,11 @@ type Request={filter:UserSelection;page:number};
 /** `view` kiest welke panelen van dezelfde meting zichtbaar zijn: de leerlingcijfers of de technische details. */
 export default function Overview({token,isCurrentToken,view='leerlingen'}:{token:string;isCurrentToken:(token:string)=>boolean;view?:'leerlingen'|'techniek'}){
  const period=usePeriod();
+ return <PeriodOverview key={period.query} token={token} isCurrentToken={isCurrentToken} view={view}/>;
+}
+
+function PeriodOverview({token,isCurrentToken,view}:{token:string;isCurrentToken:(token:string)=>boolean;view:'leerlingen'|'techniek'}){
+ const period=usePeriod();
  const days=period.query;
  const [refresh,setRefresh]=useState(0);
  const [analyticsRefresh,setAnalyticsRefresh]=useState(0);
@@ -54,7 +59,7 @@ export default function Overview({token,isCurrentToken,view='leerlingen'}:{token
  const current=list?.request===request?list.result:null;
  // Kerncijfers horen bij de periode waarvoor ze zijn opgehaald; tijdens of na een mislukte periodewissel tonen we een streepje.
  const fresh=data&&summary.days===days?newLearners(data.days):null;
- const pending=!!data&&summary.days!==days;
+ const pending=summary.days!==days;
  const stale=!!summary.error||!!data&&usageIsStale(data.captured_at,now);
  function open(patch:Partial<UserSelection>){
   const filter={...defaultSelection,...patch};setSelection(filter);setList(null);setRequest({filter,page:0});
@@ -75,7 +80,7 @@ export default function Overview({token,isCurrentToken,view='leerlingen'}:{token
  <Kpis><Kpi label={`Nieuwe leerlingen · ${period.label}`} value={fresh?fresh.period.total:'—'} note={fresh?`${fresh.period.withoutSchool} zonder rijschool · ${fresh.period.withSchool} met rijschool`:pending?'Deze periode wordt geladen of is niet beschikbaar':'Nog geen dagcijfers'}/>
  <Kpi label={`Nieuw zonder rijschool · ${period.label}`} value={fresh?fresh.period.withoutSchool:'—'} tone={fresh?'info':undefined} note="Zonder rijschool bij aanmelding"/>
  <Kpi label={`Nieuw met rijschool · ${period.label}`} value={fresh?fresh.period.withSchool:'—'} note="Bij aanmelding gekoppeld aan een rijschool"/>
- <Kpi label="Alle leerlingen nu" value={data.totals.learners} note={`${data.totals.without_school} zonder · ${data.totals.with_school} met actieve rijschool`}/></Kpis>
+ <Kpi label="Indeling onbekend" value={fresh?.period.unknown??'—'} note="Bij registratie niet vastgelegd"/></Kpis>
  {fresh&&fresh.period.unknown>0&&<Note>In het totaal zitten ook {fresh.period.unknown} nieuwe {fresh.period.unknown===1?'leerling':'leerlingen'} in deze periode waarvan niet is vastgelegd of er een rijschool bij hoorde. In de grafiek staan ze in grijs.</Note>}
  <Panel id="daily" title={`Groei en activiteit · ${period.label}`} note="Nieuwe leerlingen per dag, met en zonder rijschool, en hoeveel leerlingen de app dagelijks openen. Kies een dag voor de personen.">
  <DailyCharts days={data.days} onOpen={open}/>
