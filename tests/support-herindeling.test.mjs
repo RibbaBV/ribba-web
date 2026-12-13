@@ -92,3 +92,10 @@ test('schermen: startpagina na inloggen, leerlingtab en bestaande links', () => 
   assert.match(today, /newestSignups\(signups\.data\.signups\)\.slice/);
   assert.doesNotMatch(today, /api\/support\/dashboard\/learners/);
 });
+
+test('Dashboard gebruikt één periodebalk en de actuele hulpvragenbron',()=>{
+  const view=readFileSync('app/(support)/support/dashboard/vandaag/today-view.tsx','utf8');
+  assert.equal(view.match(/<PeriodBar\/>/g)?.length,1);
+  assert.ok(view.includes('/api/support/dashboard/journey?summary=1'));
+  assert.ok(!view.includes('schools?.journey'));
+});

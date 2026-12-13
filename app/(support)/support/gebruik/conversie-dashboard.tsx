@@ -16,7 +16,7 @@ export default function ConversieDashboard({token,isCurrentToken,filters,tab}:{
  useEffect(()=>{
   const controller = new AbortController();
   void fetch(`/api/support/gebruik/conversies?${filters}`,{headers:{Authorization:`Bearer ${token}`},cache:'no-store',signal:controller.signal})
-   .then(async res=>({res,body:await res.json()})).then(({res,body})=>{if(!controller.signal.aborted&&isCurrentToken(token))setResponse({key,...(res.ok?{data:body}:{error:res.status===403?'Het conversiedashboard is beschikbaar voor accounts met eigenaartoegang. Het bestaande gebruiksoverzicht staat hieronder.':body.error??'Conversies laden mislukt.',denied:res.status===403})});})
+   .then(async res=>({res,body:await res.json()})).then(({res,body})=>{if(!controller.signal.aborted&&isCurrentToken(token))setResponse({key,...(res.ok?{data:body}:{error:res.status===403?'Het conversiedashboard is beschikbaar voor accounts met eigenaartoegang. Kies Appgebruik voor het gebruiksoverzicht.':body.error??'Conversies laden mislukt.',denied:res.status===403})});})
    .catch(()=>{if(!controller.signal.aborted&&isCurrentToken(token))setResponse({key,error:'Geen verbinding. Probeer het opnieuw.'});});
   return()=>controller.abort();
  },[token,filters,revision,key,isCurrentToken]);
