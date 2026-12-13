@@ -22,13 +22,26 @@ export function getSupabase(): SupabaseClient {
 
 export type SessieStatus = 'laden' | 'ok' | 'geen-toegang';
 
-/**
- * Geeft het access token terug, maar alleen als de tweede factor in deze
- * sessie daadwerkelijk én maximaal 30 dagen geleden is gebruikt (aal2).
- *
- * Dit is gemak, geen beveiliging: de API controleert aal2 en de MFA-tijd zelf. Deze
- * hook voorkomt alleen dat je een leeg scherm met een 403 te zien krijgt.
- */
+export async function rememberedBrowserExpiry(accessToken: string): Promise<number | null> {
+  for(let attempt=0;attempt<3;attempt++){
+    try {
+      const res = await fetch('/api/support/trusted-browser', {
+        headers:{Authorization:`Bearer ${accessToken}`},cache:'no-store',signal:AbortSignal.timeout(6000),
+      });
+      if(res.ok){
+        const {expiresAt}=await res.json();
+        return typeof expiresAt==='number' && expiresAt>Date.now()?expiresAt:null;
+      }
+      if(res.status<500)return null;
+    } catch {
+      // Bij een tijdelijke netwerkfout blijven alle gegevens afgeschermd.
+    }
+    if(attempt<2)await new Promise(resolve=>setTimeout(resolve,300*(attempt+1)));
+  }
+  return null;
+}
+
+// De API controleert het sessietoken en de browsercookie vóór iedere inzage.
 export function useSupportToken(): { token: string | null; status: SessieStatus; isCurrentToken: (candidate: string) => boolean } {
   const [token, setToken] = useState<string | null>(null);
   const [status, setStatus] = useState<SessieStatus>('laden');
@@ -40,18 +53,37 @@ export function useSupportToken(): { token: string | null; status: SessieStatus;
     let revision = 0;
     let currentSession: Session | null = null;
     const supabase = getSupabase();
+    let checkedToken: string | null = null;
+    let rememberedUntil: number | null = null;
+    let checking = false;
     const update = (session: Session | null) => {
       if (afgebroken) return;
       currentSession = session;
-      const fresh = session && hasFreshSupportMfa(session.access_token);
-      // Meteen ongeldig maken, ook vóór React de vorige request-effect opruimt.
-      currentToken.current = fresh ? session.access_token : null;
+      const accessToken = session?.access_token ?? null;
+      const fresh = accessToken !== null && hasFreshSupportMfa(accessToken);
+      if (checkedToken !== accessToken) {
+        checkedToken = accessToken;
+        rememberedUntil = null;
+        checking = false;
+        if (accessToken && !fresh) {
+          checking = true;
+          const requestRevision = revision;
+          void rememberedBrowserExpiry(accessToken).then(expiry => {
+            if (afgebroken || revision !== requestRevision || checkedToken !== accessToken) return;
+            rememberedUntil = expiry;
+            checking = false;
+            update(currentSession);
+          });
+        }
+      }
+      const allowed = fresh || (rememberedUntil !== null && rememberedUntil > Date.now());
+      currentToken.current = allowed ? accessToken : null;
       setToken(currentToken.current);
-      setStatus(fresh ? 'ok' : 'geen-toegang');
+      setStatus(allowed ? 'ok' : checking ? 'laden' : 'geen-toegang');
     };
     // Geen async auth-aanroepen in de callback: die kunnen de auth-lock blokkeren.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      revision += 1;
+      if (currentSession?.access_token !== session?.access_token || session === null) revision += 1;
       update(session);
     });
     const initialRevision = revision;

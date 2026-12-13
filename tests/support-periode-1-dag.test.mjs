@@ -50,15 +50,19 @@ test('PostHog over één dag vraagt de laatste 24 uur',()=>{
  assert.match(supportPosthogQuery(1),/INTERVAL 1 DAY/);
 });
 
-test('de schermen bieden 1 dag aan waar de bron dat kan',()=>{
- const overview=read('app/(support)/support/dashboard/gebruikers/overview.tsx');
- assert.match(overview,/options=\{\[1,7,30,90\] as const\}/);
- assert.match(overview,/days===1\?'vandaag':dagenLabel\(days\)/,'bij 1 dag staat er "vandaag"');
- const panel=read('app/(support)/support/dashboard/gebruikers/return-panel.tsx');
- assert.match(panel,/const span=days===1\?7:days;/,'terugkeer bestaat niet voor één losse dag');
- assert.match(panel,/Terugkeer is niet per losse dag te meten\./);
- assert.match(read('app/(support)/support/gebruik/conversie-dashboard.tsx'),/label="Conversieperiode" options=\{periodes\}/);
- assert.match(read('app/(support)/support/gebruik/page.tsx'),/label="Periode" options=\{periodes\}/);
+import {resolvePeriod, validRange} from '../lib/support-period.ts';
+test('gelijke kalenderdagen bij wintertijd, zomertijd en jaarwisseling',()=>{
+ assert.equal(resolvePeriod('Gisteren','2027-01-01').from,'2026-12-31');
+ assert.equal(resolvePeriod('7 dagen','2026-03-30').from,'2026-03-23');
+ assert.equal(resolvePeriod('30 dagen','2026-10-26').to,'2026-10-25');
+ assert.equal(resolvePeriod('90 dagen','2026-12-13').days,90);
+ assert.equal(validRange('2026-02-30','2026-03-01','2026-03-01'),false);
+ assert.equal(validRange('2026-12-13','2026-12-14','2026-12-13'),false);
+ assert.equal(validRange('2026-09-14','2026-12-13','2026-12-13'),false);
+ for(const file of ['dashboard/gebruikers/overview','dashboard/vandaag/today-view','gebruik/page','dashboard/inschrijvingen/page']){
+  assert.match(read('app/(support)/support/'+file+'.tsx'),/<PeriodBar/);
+ }
+ assert.doesNotMatch(read('app/(support)/support/dashboard/gebruikers/return-panel.tsx'),/days===1\?7/);
 });
 
 process.env.NEXT_PUBLIC_SUPABASE_URL='https://fixture.supabase.co';process.env.SUPABASE_SERVICE_ROLE_KEY='fixture';
@@ -80,4 +84,18 @@ test('de route geeft bij ?days=1 alleen de dagrij van vandaag terug',async()=>{
  assert.deepEqual(r.body.totals,{learners:3});
  calls=[];const week=await GET(req('https://ribba.test/api/support/gebruikers?days=7'));
  assert.equal(week.body.days.length,3,'7 dagen blijft de volledige reeks');
+});
+
+test('databaseaggregaten blijven bruikbaar boven 50.000 en nemen geen vandaag mee in gisteren',()=>{
+ const ready={status:'ready'};
+ const sources={capturedAt:'2026-12-13T02:00:00Z',events:[],schools:[],accounts:[],links:[],receipts:[],referrals:[],
+   states:{events:ready,accounts:ready,links:ready,schools:ready,receipts:ready,referrals:ready},
+   activity:{historyStart:'2026-11-01T12:00:00Z',events:101427,active:595,engaged:150,registrations:{'2026-12-12':29},
+     daily:{'2026-12-12':{activation:[5,10],retention7:[0,595]},'2026-12-13':{activation:[8,8]}}}};
+ const report=buildConversionReport(sources,1,'leerlingen',false,'2026-12-12');
+ assert.equal(report.quality.events,101427);
+ assert.equal(report.northStar.active,595);
+ assert.equal(report.metrics.find(m=>m.id==='activation').current,50);
+ assert.equal(report.metrics.find(m=>m.id==='acquisition').current,29);
+ assert.equal(report.metrics.find(m=>m.id==='retention7').current,null);
 });

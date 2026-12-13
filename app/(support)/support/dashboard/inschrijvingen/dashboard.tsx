@@ -1,4 +1,5 @@
 'use client';
+import {usePeriod} from '../../ui/period';
 import {dayLabel,daysSince,originLabels,originText,percentage,signupsByMonth,stageLabels,type MonthGroup,type SignupStage,type SignupWeeks} from '@/lib/owner-signups';
 import {Banner,Empty,Explainer,Footer,Funnel,Grid,Kpi,Kpis,Note,Panel,Pill,Row,Rows,type Tone} from '../../ui/kit';
 import local from './inschrijvingen.module.css';
@@ -12,7 +13,7 @@ export function Dashboard({data}:{data:SignupWeeks}){
  return <>
   <LastSignup data={data}/>
   <Kpis>
-   <Kpi label="Inschrijvingen" value={t.started} note={`in de laatste ${data.weeks_requested} weken`}/>
+   <Kpi label="Inschrijvingen" value={t.started} note={usePeriod().label}/>
    <Kpi label="Betalend" value={t.paying} tone="ok" note="klanten die nu betalen"/>
    <Kpi label="In proef" value={t.trialing} tone="info" note="beslissen binnenkort"/>
    <Kpi label="Wordt klant" value={klant===null?'—':`${klant}%`} note={`${t.paying} van de ${t.started}`}/>
@@ -60,7 +61,7 @@ function LastSignup({data}:{data:SignupWeeks}){
 }
 const GROEPEN:[MonthGroup,string][]=[['paying','betaalt'],['trialing','in proef'],['other','nog bezig of gestopt'],['abandoned','afgehaakt']];
 function Months({data}:{data:SignupWeeks}){
- const maanden=signupsByMonth(data.signups,data.from,data.captured_at);
+ const maanden=signupsByMonth(data.signups,data.from,usePeriod().to+"T12:00:00Z");
  const hoogste=Math.max(1,...maanden.map(m=>m.total));
  const zichtbaar=GROEPEN.filter(([g])=>maanden.some(m=>m.counts[g]>0));
  return <>

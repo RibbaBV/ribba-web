@@ -6,8 +6,8 @@ import { newLearners, newLearnerRows, newestSignups, recentSignups, returnRate, 
 
 const day = (d, w, wo, u = 0) => ({ day: d, measured: true, new_with_school: w, new_without_school: wo, new_unknown: u, new_school_users: 9, active_with_school: 9, active_without_school: 9, active_school_users: 9, active_parents: 9 });
 
-test('menu: zes ingangen in vaste volgorde, Vandaag is de startpagina', () => {
-  assert.deepEqual(supportNav.map(i => i.label), ['Vandaag', 'Leerlingen', 'Rijscholen', 'Hulpvragen', 'Tegoed', 'Meer cijfers']);
+test('menu: acht ingangen in vaste volgorde, Vandaag is de startpagina', () => {
+  assert.deepEqual(supportNav.map(i => i.label), ['Dashboard', 'Leerlingen', 'Rijscholen', 'Hulpvragen', 'Tegoed', 'Appgebruik', 'Techniek', 'Instellingen']);
   assert.equal(SUPPORT_HOME, '/support/dashboard/vandaag');
   assert.equal(supportNav[0].href, SUPPORT_HOME);
   const hrefs = supportNav.flatMap(i => [i.href, ...i.sections.map(s => s.href)]);
@@ -31,8 +31,9 @@ test('menu: elke bestaande supportpagina valt onder precies de bedoelde ingang',
     [`/support/${id}/bewerken`, 'rijscholen', '/support'],
     ['/support/dashboard/journey', 'hulpvragen', null],
     ['/support/dashboard/tegoed', 'tegoed', null],
-    ['/support/gebruik', 'meer', '/support/gebruik'],
-    ['/support/dashboard/techniek', 'meer', '/support/dashboard/techniek'],
+    ['/support/gebruik', 'meer', null],
+    ['/support/instellingen','instellingen',null],
+    ['/support/dashboard/techniek', 'techniek', null],
   ]) {
     assert.equal(supportNavKey(path), key, path);
     assert.equal(supportSectionHref(path), section, path);

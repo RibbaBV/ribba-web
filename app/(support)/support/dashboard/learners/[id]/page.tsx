@@ -12,7 +12,7 @@ export default function LearnerDetailPage({params}:{params:Promise<{id:string}>}
  const {id}=use(params);
  const {token,status,isCurrentToken}=useSupportToken();
  return <Page>
-  <PageHeader eyebrow="Ribba · alleen eigenaar" title="Leerlingkaart." subtitle="Komt deze leerling terug, en wat doet hij in de app?" actions={<Link href="/support/dashboard/learners">← Terug naar het overzicht</Link>}/>
+  <PageHeader eyebrow="Ribba · alleen eigenaar" title="Leerlingkaart." subtitle="Activiteit, theorie en schoolkoppelingen van deze leerling." actions={<Link href="/support/dashboard/learners">← Terug naar het overzicht</Link>}/>
   {token?<AuthenticatedDetail id={id} token={token} isCurrentToken={isCurrentToken}/>:status==='laden'?<p role="status">Sessie controleren…</p>:<SignedOut/>}
  </Page>;
 }
@@ -54,12 +54,13 @@ function AuthenticatedDetail({id,token,isCurrentToken}:{id:string;token:string;i
       {d.account.schools.map((s,i)=><p key={`${s.id}-${i}`}><Link href={`/support/${s.id}`}>{s.name}</Link> · {learnerFilterLabels[s.status as LearnerFilter]??s.status}</p>)}
      </div>
     </Panel>
-    <Panel id="terug" title="Komt hij terug?" note={activiteitSamenvatting(d.activity)}>
+    <Panel id="terug" title="Terugkeer · laatste 30 dagen" note={activiteitSamenvatting(d.activity)}>
      <div className={local.spark} role="img" aria-label={`Handelingen per dag, laatste 30 dagen; ${d.activity.active_days_30} actieve dagen.`}>{d.activity.days.map(x=><div key={x.day} data-actief={x.events>0||undefined} title={`${dag(x.day)}: ${x.events} handelingen, ${x.screens} schermen`} style={{height:`${Math.max(6,x.events/max*100)}%`}}/>)}</div>
      <Note>Gemeten sinds {d.activity.measured_since}; eerdere dagen zijn onbekend, niet leeg. Een dag telt als actief bij minstens één scherm of tik.</Note>
     </Panel>
    </Grid>
-   <Panel id="wat" title="Wat doet hij?" note={d.activity.top_screens.length>0?`Meest geopend: ${d.activity.top_screens.slice(0,5).map(t=>`${t.scherm??'onbekend'} (${t.keer}×)`).join(' · ')}`:undefined}>
+   <p><Link href="/support/dashboard/tegoed">Tegoed opzoeken met reden voor inzage →</Link></p>
+   <Panel id="wat" title="Schermen en knoppen · laatste 30 dagen" note={d.activity.top_screens.length>0?`Meest geopend: ${d.activity.top_screens.slice(0,5).map(t=>`${t.scherm??'onbekend'} (${t.keer}×)`).join(' · ')}`:undefined}>
     {d.activity.per_day.length===0?<Empty>Geen handelingen in de laatste 30 dagen.</Empty>:
      <ol className={kit.timeline}>{d.activity.per_day.map(day=><li key={day.day}><time dateTime={day.day}>{dag(day.day)}</time><div className={kit.prose}>{day.items.map((it,i)=><p key={i}>{it.soort==='scherm'?'Scherm':'Tik'} · {it.scherm??'onbekend'}{it.element?` › ${it.element}`:''} · {it.keer}×</p>)}</div></li>)}</ol>}
    </Panel>

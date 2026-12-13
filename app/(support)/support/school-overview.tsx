@@ -1,5 +1,6 @@
 'use client';
 
+import { amsterdamDay } from '@/lib/conversion-metrics';
 import { useState } from 'react';
 import Link from 'next/link';
 import RibbaLogo from '../../components/RibbaLogo';
@@ -14,7 +15,7 @@ function date(iso: string | null) {
 }
 function lastActive(iso: string | null) {
   if (!iso) return 'Nog niet actief';
-  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
+  const days = (Date.parse(amsterdamDay(Date.now())) - Date.parse(amsterdamDay(iso))) / 86400000;
   return days <= 0 ? 'Vandaag' : days === 1 ? 'Gisteren' : `${days} dagen geleden`;
 }
 const subscription: Record<string, string> = { active: 'Actief', trialing: 'Proefperiode', canceled: 'Opgezegd', past_due: 'Betaling te laat', unpaid: 'Onbetaald', incomplete: 'Nog niet afgerond', incomplete_expired: 'Verlopen', paused: 'Gepauzeerd' };
@@ -24,17 +25,20 @@ export default function SchoolOverview({ scholen, fout, toonIntern, onToonIntern
   onToonIntern: (value: boolean) => void; onUitloggen: () => void;
 }) {
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<'all' | 'setup'>('all');
+  const [filter, setFilter] = useState<'all' | 'setup' | 'active' | 'trialing' | 'inactive'>('all');
   const query = search.trim().toLocaleLowerCase('nl');
-  const visible = scholen.filter(school => (filter === 'all' || !school.onboarding_gereed)
+  const visible = scholen.filter(school => (filter === 'all' || (filter==='setup'&&!school.onboarding_gereed)
+    || (filter==='inactive'&&['canceled','unpaid','incomplete_expired'].includes(school.abonnement_status??''))
+    || school.abonnement_status===filter)
     && `${school.school_name} ${school.city ?? ''}`.toLocaleLowerCase('nl').includes(query));
   const setup = scholen.filter(school => !school.onboarding_gereed).length;
   return <div className={styles.page}>
-    {/* Topbalk voor medewerkers zonder zijmenu; binnen het eigenaarsmenu blijft alleen Uitloggen zichtbaar. */}
+    {/* Het eigenaarsmenu toont de navigatielinks zelf. */}
     <header className={styles.topbar} data-support-overview-actions>
       <div className={styles.brand}><RibbaLogo height={25} /><span>Support</span></div>
       <Link href="/support/gebruik" style={{ color: 'var(--support-link, #a8ceff)' }}>Gebruik van de app</Link>
       <OwnerDashboardLink />
+      <Link href="/support/instellingen">Beveiliging</Link>
       <button className={styles.quietButton} onClick={onUitloggen}>Uitloggen <span aria-hidden="true">↗</span></button>
     </header>
     <Page>
@@ -48,7 +52,7 @@ export default function SchoolOverview({ scholen, fout, toonIntern, onToonIntern
         actions={<label className={kit.inlineField}><input type="checkbox" checked={toonIntern} onChange={e => onToonIntern(e.target.checked)} /> Testscholen tonen</label>}>
         <div className={local.toolbar}>
           <label className={local.search}><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input type="search" aria-label="Zoek op rijschool of plaats" placeholder="Zoek op rijschool of plaats" value={search} onChange={e => setSearch(e.target.value)} /></label>
-          <Segmented label="Filter rijscholen" options={['all', 'setup'] as const} value={filter} onChange={setFilter} format={v => v === 'all' ? 'Alle rijscholen' : `Lestype nodig · ${setup}`} />
+          <Segmented label="Filter rijscholen" options={['all', 'setup','active','trialing','inactive'] as const} value={filter} onChange={setFilter} format={v => ({all:'Alle rijscholen',setup:`Lestype nodig · ${setup}`,active:'Actief abonnement',trialing:'Proefperiode',inactive:'Gestopt of onbetaald'})[v]} />
         </div>
         <p role="status" className={local.srOnly}>{visible.length} {visible.length === 1 ? 'rijschool' : 'rijscholen'}</p>
         {fout && <p className={kit.text_bad} role="alert">{fout}</p>}

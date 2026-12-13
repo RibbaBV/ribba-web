@@ -1,3 +1,7 @@
+import {PeriodBar,usePeriod} from '../ui/period';
+import {useSource} from './vandaag/today-view';
+import {useSupportToken} from '../client';
+import SchoolAccounts from './gebruikers/school-accounts';
 import Link from 'next/link';
 import {topics} from '@/lib/owner-journey';
 import {attentionLabels,type GrowthDashboard} from '@/lib/owner-dashboard';
@@ -13,19 +17,15 @@ export default function DashboardView({data,error,collecting,unauthorized,days,o
  const olderInsight=!!(insight&&data&&(Date.parse(insight.snapshot_at)!==Date.parse(data.captured_at)||(insight.result.evidence?.days!==undefined&&insight.result.evidence.days!==days)));
  return <Page>
   <PageHeader eyebrow="Ribba · beheer" title="Rijscholen." subtitle="Nieuwe rijscholen, hoe ver ze zijn met inrichten en welke school aandacht nodig heeft."
-   actions={<Segmented label="Periode" options={PERIODES} value={days} onChange={onDays} format={n=>`${n} dagen`}/>}/>
+   />
+  {!unauthorized&&<SchoolPeriod/>}
   {unauthorized?<p><Link href="/support">Log opnieuw in met tweefactor om verder te gaan.</Link></p>
   :error?<StateMessage error={error} onRetry={onRetry}/>
   :!data?<StateMessage>{collecting?'De eerste meting moet nog worden verzameld. Er worden geen geschatte cijfers getoond.':'Meetgegevens laden…'}</StateMessage>
   :<>
    {stale?<Banner tone="warn" role="alert">De laatste meting is ouder dan 30 uur. Deze cijfers kunnen achterlopen; AI-analyse is tijdelijk uitgeschakeld.</Banner>
-    :<Conclusion data={data} days={days}/>}
-   <Kpis>
-    <Kpi label="Rijscholen" value={data.metrics.schools.toLocaleString('nl-NL')} note="bij de laatste meting, zonder testscholen"/>
-    <Kpi label="Nieuwe rijscholen" value={data.metrics.new} delta={{value:data.metrics.new-data.metrics.previous_new,suffix:`t.o.v. vorige ${days} dagen`}}/>
-    <Kpi label="Scholen met registraties" value={data.metrics.active} delta={{value:data.metrics.active-data.metrics.previous_active,suffix:`t.o.v. vorige ${days} dagen`}}/>
-    <Kpi label="Aangemaakte lessen" value={data.metrics.lessons.toLocaleString('nl-NL')} delta={{value:data.metrics.lessons-data.metrics.previous_lessons,suffix:`t.o.v. vorige ${days} dagen`}}/>
-   </Kpis>
+    :null}
+   <p>Huidige stand · {data.metrics.schools} rijscholen · gemeten op {format(data.captured_at)}</p>
    <Grid>
     <Panel id="groei" title="Aantal rijscholen" note="Laatste meetstand per dag, hooguit 35 dagen">
      {data.trend.length<2?<Empty>De groeilijn verschijnt zodra er metingen van meerdere dagen zijn.</Empty>:<Trend trend={data.trend}/>}
@@ -37,6 +37,8 @@ export default function DashboardView({data,error,collecting,unauthorized,days,o
     </Panel>
    </Grid>
    <Grid>
+    <div><p>Inrichting en AI · historische meetstand over</p>
+    <Segmented label="Meetstand voor inrichting en AI" options={PERIODES} value={days} onChange={onDays} format={n=>n+' dagen'}/>
     <Panel id="eerste-les" title="Van aanmelding naar eerste les" note={`De ${data.onboarding.total} nieuwe ${data.onboarding.total===1?'rijschool':'rijscholen'} van de laatste ${days} dagen`}>
      {data.onboarding.total===0?<Empty>Geen nieuwe rijscholen in deze periode.</Empty>:
      <Funnel max={data.onboarding.total} steps={[
@@ -46,7 +48,7 @@ export default function DashboardView({data,error,collecting,unauthorized,days,o
       {label:'Eerste les aangemaakt',value:data.onboarding.first_lesson,tone:'ok'},
      ]}/>}
     </Panel>
-    <Panel id="ai" title="AI-voorstellen" note="Van een meetbaar aandachtspunt naar een klein experiment."
+    </div><details><summary>AI-voorstellen bekijken</summary><Panel id="ai" title="AI-voorstellen" note="Van een meetbaar aandachtspunt naar een klein experiment."
      actions={<Button primary disabled={aiBusy||stale} onClick={onPropose}>{aiBusy?'Voorstellen maken…':insight?'Vernieuw analyse':'Maak voorstellen'}</Button>}>
      {aiError&&<Banner tone="bad" role="alert">{aiError}</Banner>}
      {olderInsight&&<p className={styles.pillLine}><Pill tone="warn">Andere meetstand of periode</Pill></p>}
@@ -55,7 +57,7 @@ export default function DashboardView({data,error,collecting,unauthorized,days,o
      :<div className={styles.suggestions}>{insight.result.suggestions.map((s,i)=><details className={styles.suggestion} key={`${insight.created_at}-${i}`} open={i===0}>
        <summary>{s.title}</summary><p><strong>Hypothese:</strong> {s.hypothesis}</p><p><strong>Probeer:</strong> {s.action}</p><p><strong>Meet het effect:</strong> {s.measure}</p></details>)}</div>}
      {insight&&<Note>Gemaakt op {format(insight.created_at)}, op basis van de meting van {format(insight.snapshot_at)}.</Note>}
-    </Panel>
+    </Panel></details>
    </Grid>
    <div className={styles.tiles}>
     <LinkTile href="/support/dashboard/inschrijvingen" title="Nieuwe aanmeldingen" sub="Wie schreef zich in, wie betaalt"/>
@@ -74,13 +76,6 @@ export default function DashboardView({data,error,collecting,unauthorized,days,o
   </>}
  </Page>;
 }
-/** De conclusie bovenaan: aandacht eerst, anders groei. */
-function Conclusion({data,days}:{data:GrowthDashboard;days:7|30}){
- const n=data.attention.length;
- if(n>0)return <Banner tone="warn">{n===1?'1 rijschool heeft':`${n} rijscholen hebben`} vandaag aandacht nodig.</Banner>;
- const nieuw=data.metrics.new;
- return <Banner tone="ok">Geen rijscholen die aandacht nodig hebben. {nieuw===0?`Geen nieuwe rijscholen in de laatste ${days} dagen.`:`${nieuw} nieuwe ${nieuw===1?'rijschool':'rijscholen'} in de laatste ${days} dagen.`}</Banner>;
-}
 function Trend({trend}:{trend:GrowthDashboard['trend']}){
  const max=Math.max(1,...trend.map(p=>p.schools));
  const dag=(d:string)=>new Date(d+'T12:00:00Z').toLocaleDateString('nl-NL',{day:'numeric',month:'short',timeZone:'Europe/Amsterdam'});
@@ -91,4 +86,24 @@ function Trend({trend}:{trend:GrowthDashboard['trend']}){
    <small>{i===0||i===trend.length-1?dag(p.day):''}</small>
   </div>)}
  </div>;
+}
+
+function SchoolPeriod(){
+ const {token,isCurrentToken}=useSupportToken();
+ return token?<SchoolReport key={token} token={token} isCurrentToken={isCurrentToken}/>:null;
+}
+function SchoolReport({token,isCurrentToken}:{token:string;isCurrentToken:(token:string)=>boolean}){
+ const {query,label,includesToday}=usePeriod();
+ const result=useSource<GrowthDashboard['metrics']&{captured_at:string}>('/api/support/dashboard?'+query,token,isCurrentToken,0);
+ const metrics=result?.data;
+ return <>
+  <PeriodBar/>
+  {!metrics?<StateMessage error={result?.error}>Rijschoolcijfers laden…</StateMessage>:
+   <Panel id="periode" title={label} note={'Bijgewerkt '+format(metrics.captured_at)}>
+    <Kpis columns={3}>{(['new','active','lessons'] as const).map((field,index)=>
+     <Kpi key={field} label={['Nieuwe rijscholen','Scholen met lesregistraties','Aangemaakte lessen'][index]} value={metrics[field]}
+      delta={includesToday?undefined:{value:metrics[field]-metrics[`previous_${field}`],suffix:'t.o.v. vorige periode'}}/>)}</Kpis>
+   </Panel>}
+  <SchoolAccounts token={token} isCurrentToken={isCurrentToken} refreshTrigger={0}/>
+ </>;
 }

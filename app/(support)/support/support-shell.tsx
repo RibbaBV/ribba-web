@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useId, useState } from 'react';
+import {PeriodProvider} from './ui/period';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import RibbaLogo from '../../components/RibbaLogo';
@@ -45,7 +46,7 @@ export default function SupportShell({ children }: { children: React.ReactNode }
   }, [token, isCurrentToken]);
   const owner = !!token && ownerToken === token;
   return <NavigationContext.Provider value={{register, confirmLeave}}>
-    <SupportFrame owner={owner} path={path} dirty={dirty}>{children}</SupportFrame>
+    <PeriodProvider><SupportFrame owner={owner} path={path} dirty={dirty}>{children}</SupportFrame></PeriodProvider>
   </NavigationContext.Provider>;
 }
 
@@ -54,6 +55,12 @@ export function SupportFrame({ owner, path, dirty, children }: { owner: boolean;
   const activeKey = supportNavKey(path);
   const active = supportNav.find(item => item.key === activeKey)!;
   const activeSection = supportSectionHref(path);
+  useEffect(()=>{
+    if(owner&&window.matchMedia('(max-width:650px)').matches) {
+      const current=document.querySelector<HTMLElement>('nav[aria-label="Beheer"] a[aria-current]');
+      if(current?.parentElement)current.parentElement.scrollLeft=Math.max(0,current.offsetLeft-42);
+    }
+  },[owner,activeKey]);
   return (
     <div className={owner ? styles.shell : undefined} onClickCapture={event => {
         const link = (event.target as HTMLElement).closest('a');

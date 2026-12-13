@@ -50,12 +50,6 @@ function AuthenticatedLearners({token,isCurrentToken}:{token:string;isCurrentTok
  const data=visible?.data;const rows=current?.data;
  const loading=!!request&&request.token===token&&!current;
  return <>{!data?<StateMessage error={visible?.error} onRetry={()=>retry(n=>n+1)}>Leerlingmetingen laden…</StateMessage>:<>
-   <Kpis>
-    <Kpi label="Onvolledig profiel zonder school" value={data.metrics.incomplete_without_school} note="Zelfstandig profiel nog niet volledig ingevuld"/>
-    <Kpi label="Nog niet ingelogd" value={data.metrics.never_signed_in} note="Account bestaat, nog geen login geregistreerd"/>
-    <Kpi label="Zelf aangemeld · zonder uitnodiging" value={data.metrics.registration_hint} note={zelfAangemeldUitleg(data.metrics)}/>
-   </Kpis>
-   <MarketingOverview token={token} isCurrentToken={isCurrentToken}/>
    <Panel id="list-title" title="Leerlingkaart zoeken" note="Naam en e-mailadres zijn persoonsgegevens; elke inzage wordt automatisch vastgelegd. Klik op een naam voor de leerlingkaart.">
     <form className={k.form} onSubmit={e=>{e.preventDefault();if(token)setRequest({token,filter,query:query.trim(),page:0});}}>
      <label className={k.field}>Toon<select value={filter} onChange={e=>setFilter(e.target.value as LearnerFilter)}>{learnerFilters.map(f=><option key={f} value={f}>{learnerFilterLabels[f]}</option>)}</select></label>
@@ -72,6 +66,12 @@ function AuthenticatedLearners({token,isCurrentToken}:{token:string;isCurrentTok
      <div className={local.pager}><Button disabled={rows.page===0||loading} onClick={()=>setRequest({...request!,page:rows.page-1})}>Vorige</Button><span>Pagina {rows.page+1} van {Math.max(1,Math.ceil(rows.total/rows.page_size))}</span><Button disabled={(rows.page+1)*rows.page_size>=rows.total||loading} onClick={()=>setRequest({...request!,page:rows.page+1})}>Volgende</Button><Button onClick={()=>{setRequest(null);setList(null);}}>Lijst sluiten</Button></div>
     </>}
    </Panel>
+   <Kpis>
+    <Kpi label="Onvolledig profiel zonder school" value={data.metrics.incomplete_without_school} note="Zelfstandig profiel nog niet volledig ingevuld"/>
+    <Kpi label="Nog niet ingelogd" value={data.metrics.never_signed_in} note="Account bestaat, nog geen login geregistreerd"/>
+    <Kpi label="Zelf aangemeld · zonder uitnodiging" value={data.metrics.registration_hint} note={zelfAangemeldUitleg(data.metrics)}/>
+   </Kpis>
+   <details className={k.explainer}><summary>Marketingtoestemming</summary><MarketingOverview token={token} isCurrentToken={isCurrentToken}/></details>
    <Footer>Bijgewerkt: {date(data.captured_at)}. Er worden geen leerlingnamen of e-mailadressen naar AI gestuurd.</Footer>
    <Explainer title="Wat meten we precies?"><p>Accounts zijn geen downloads. Laatste login bewijst geen actief appgebruik; een activatielink kan ook een sessie starten. Het exacte eerste loginmoment is niet beschikbaar.</p><p>Een leerling zonder actieve school kan op de wachtlijst staan, geslaagd of gestopt zijn. Geen schoolkoppeling betekent geen huidige schoolrij, niet bewezen dat iemand nooit een school had.</p><p>De zelfstandige registratiemarkering is een aanwijzing uit accountgegevens, geen bewezen herkomst. {data.metrics.hint_with_active_school} accounts met die markering hebben nu een actieve school; dat is geen gemeten conversiepercentage.</p><p>Platformmedewerkers, expliciet gemarkeerde testaccounts en accounts die uitsluitend aan interne scholen zijn gekoppeld tellen niet mee. Nog onbekende testaccounts kunnen in de lijst staan. Verwijderde accounts verdwijnen uit de tellingen, ook uit historische registratiedagen.</p></Explainer>
   </>}
