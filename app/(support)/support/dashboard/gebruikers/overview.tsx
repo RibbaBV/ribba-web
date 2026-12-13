@@ -1,4 +1,5 @@
 'use client';
+import LearnerTotals from '../learner-totals';
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
 import {Banner,Button,Empty,Explainer,Footer,Kpi,Kpis,Note,Panel,Pill,Rows,Row,StateMessage} from '../../ui/kit';
@@ -66,6 +67,7 @@ function PeriodOverview({token,isCurrentToken,view}:{token:string;isCurrentToken
   document.getElementById('people')?.scrollIntoView({behavior:'smooth',block:'start'});
  }
  return <>
+ {view==='leerlingen'&&<LearnerTotals totals={data?.totals} error={summary.error} stale={!!data&&stale} open={open}/>}
  <div className={s.tools}><PeriodBar/><Button onClick={()=>{setRefresh(n=>n+1);setAnalyticsRefresh(n=>n+1);}}>Vernieuwen</Button></div>
  {!data?<StateMessage error={summary.error} onRetry={()=>setRefresh(n=>n+1)}>Gebruikersoverzicht laden…</StateMessage>:<>
  {stale&&<Banner tone="warn" role="alert">{summary.error??'De gegevens zijn verouderd.'} De getoonde online-status is niet actueel. Laatste geslaagde meting: {usageDate(data.captured_at)}.</Banner>}
@@ -94,14 +96,9 @@ function PeriodOverview({token,isCurrentToken,view}:{token:string;isCurrentToken
  <Note>Schoolindeling bij nieuwe leerlingen wordt vastgelegd bij eerste herkenning als leerling. Bij actief gebruik geldt de eerste meting van die dag. Historische indelingen worden niet achteraf ingevuld. De eerste meetdag is gedeeltelijk; ook oudere appversies kunnen ontbreken in de actieve cijfers.</Note>
  </Panel>
  <ReturnPanel token={token} isCurrentToken={isCurrentToken} period={period} refreshTrigger={analyticsRefresh}/>
- <Panel id="stand" title="Alle leerlingen nu" note="De huidige stand, los van wanneer iemand zich aanmeldde. Open een groep om de personen te zien.">
- <Kpis><Kpi label="Leerlingaccounts" value={data.totals.learners} note={<Button onClick={()=>open({kind:'learner'})}>Leerlingen bekijken</Button>}/>
- <Kpi label="Met actieve rijschool" value={data.totals.with_school} note={<Button onClick={()=>open({cohort:'with_school'})}>Bekijken</Button>}/>
- <Kpi label="Zonder actieve rijschool" value={data.totals.without_school} note={<Button onClick={()=>open({cohort:'without_school'})}>Bekijken</Button>}/>
- <Kpi label={stale?'Eerder online gemeten':'Nu online · alle rollen'} value={stale?'—':data.totals.online} tone={stale?'warn':'ok'} note={<Button disabled={stale} onClick={()=>open({kind:'all',presence:'online'})}>Wie zijn online?</Button>}/></Kpis>
- <Note>Zonder actieve rijschool: {data.totals.no_link} zonder koppeling · {data.totals.waitlist} op de wachtlijst · {data.totals.other_school_states} geslaagd, gestopt of geschorst. {data.totals.unknown} gebruikers hebben nog geen aanwezigheidsmeting.</Note>
- </Panel>
  <Panel id="online" title="Nu in Ribba" note={stale?'Laatste meting; momenteel niet actueel.':'Unieke gebruikers, ook als iemand meerdere appsessies heeft.'}>
+ <Button disabled={stale} onClick={()=>open({kind:'all',presence:'online'})}>{stale?'Online stand niet actueel':data.totals.online+' online · alle rollen bekijken'}</Button>
+ <Note>{data.totals.unknown} gebruikers hebben nog geen aanwezigheidsmeting.</Note>
  <Rows>{data.online_by_kind.map(row=><Row key={`${row.kind}-${row.cohort}`} title={kindLabels[row.kind]} sub={row.kind==='learner'?cohortLabels[row.cohort]:undefined} end={<Button disabled={stale} onClick={()=>open({kind:row.kind,cohort:row.kind==='learner'?row.cohort:'all',presence:'online'})}>{row.users} bekijken</Button>}/>)}</Rows>
  {!data.online_by_kind.length&&<Empty>{stale?'Geen actuele meting beschikbaar.':'Niemand online gemeten.'}</Empty>}
  <Note>Online: app op de voorgrond, binnen 90 seconden bevestigd. Bij verbindingsverlies kan de status tot 90 seconden achterlopen.</Note>
