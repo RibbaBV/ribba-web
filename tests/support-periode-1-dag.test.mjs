@@ -99,3 +99,16 @@ test('databaseaggregaten blijven bruikbaar boven 50.000 en nemen geen vandaag me
  assert.equal(report.metrics.find(m=>m.id==='acquisition').current,29);
  assert.equal(report.metrics.find(m=>m.id==='retention7').current,null);
 });
+
+test('dashboard ontvangt alleen de actuele aantallen en onderscheidt nul van uitval',async t=>{
+ const {GET:journey}=await import('../app/api/support/dashboard/journey/route.ts');
+ let summary={open:0,due:0};
+ t.mock.method(client,'rpc',async name=>name==='owner_school_journey'
+   ?{data:{support_summary:summary,cases:[{id:'private'}]}}:{data:true});
+ const load=()=>journey(req('https://ribba.test/api/support/dashboard/journey?summary=1'));
+ assert.deepEqual((await load()).body,{open:0,due:0});
+ summary={open:3,due:2,minutes_30d:60};
+ assert.deepEqual((await load()).body,{open:3,due:2});
+ summary=null;
+ assert.equal((await load()).status,503);
+});

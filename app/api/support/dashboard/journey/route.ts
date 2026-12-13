@@ -3,12 +3,19 @@ import {withSupportAccess,SupportRequestError} from '@/lib/support-auth';
 import {isUuid,parseCaseRequest} from '@/lib/owner-journey';
 export const dynamic='force-dynamic';
 export async function GET(req:NextRequest){
- const school=new URL(req.url).searchParams.get('school');
+ const params=new URL(req.url).searchParams;
+ const school=params.get('school');
  return withSupportAccess(req,{action:'owner.journey.read',level:0,ownerOnly:true,targetSchoolId:isUuid(school)?school:undefined},async({supabase,user})=>{
   if(school!==null&&!isUuid(school))throw new SupportRequestError('Ongeldige rijschool.',400);
   const {data,error}=await supabase.rpc('owner_school_journey',{p_actor:user.id,p_school:school});
   if(error||!data)throw new SupportRequestError('De klantreis is nog niet beschikbaar. Probeer het later opnieuw.',503);
   if(data.status==='not_found')throw new SupportRequestError('Rijschool niet gevonden.',404);
+  if(params.get('summary')==='1'){
+   const {open,due}=data.support_summary??{};
+   if(!Number.isSafeInteger(open)||!Number.isSafeInteger(due)||open<0||due<0||due>open)
+    throw new SupportRequestError('De stand van de hulpvragen is tijdelijk niet beschikbaar.',503);
+   return {open,due};
+  }
   // Same owner/MFA/audit gate; missing migration must not break existing support.
   let workflows;
   try {

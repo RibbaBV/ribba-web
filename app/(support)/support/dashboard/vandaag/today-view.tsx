@@ -1,5 +1,5 @@
 'use client';
-// De inhoud van "Vandaag": drie bestaande, beveiligde bronnen naast elkaar.
+// De inhoud van "Vandaag": beveiligde bronnen naast elkaar.
 // Elk blok laadt en faalt los van de andere; een storing toont nooit een nul.
 import {PeriodBar,usePeriod} from '../../ui/period';
 import {useEffect,useState} from 'react';
@@ -47,7 +47,8 @@ export default function Today({token,isCurrentToken}:{token:string;isCurrentToke
  const activity=useSource<{northStar:{active:number|null};metrics:import('@/lib/conversion-metrics').Metric[]}>(`/api/support/gebruik/conversies?${query}&doelgroep=leerlingen`,token,isCurrentToken,attempt);
  const schoolPeriod=useSource<{active:number;new:number}>(`/api/support/dashboard?${query}`,token,isCurrentToken,attempt);
  const retention=activity?.data?.metrics.find(m=>m.id==='retention1');
- const cases=schools?.journey?.support_summary;
+ const help=useSource<{open:number;due:number}>('/api/support/dashboard/journey?summary=1',token,isCurrentToken,attempt);
+ const cases=help?.data;
  const waiting=(load:Load<unknown>|null)=>!load?'Laden…':load.error?'Niet beschikbaar':undefined;
 
  return <>
@@ -61,7 +62,7 @@ export default function Today({token,isCurrentToken}:{token:string;isCurrentToke
     note={waiting(activity)??(retention?.current!=null?`${retention.numerator} van ${retention.denominator} dagstarts`:'Nog geen volledige meting')}/>
    <Kpi href="/support/dashboard" label="Nieuwe rijscholen" value={schoolPeriod?.data?.new??'—'} note={waiting(schoolPeriod)??'Aangemaakte rijschoolaccounts'}/>
    <Kpi href="/support/dashboard" label="Actieve rijscholen" value={schoolPeriod?.data?.active??'—'} note={waiting(schoolPeriod)??'Minstens één les aangemaakt'}/>
-   <Kpi href="/support/dashboard/journey" label="Hulpvragen · nu" value={cases?.open??'—'} note={waiting(growth)??(cases?`${cases.due} op te volgen`:'Stand ontbreekt')}/>
+   <Kpi href="/support/dashboard/journey" label="Hulpvragen · nu" value={cases?.open??'—'} note={waiting(help)??(cases?`${cases.due} op te volgen`:'Stand ontbreekt')}/>
   </Kpis>
   {(activity?.error||schoolPeriod?.error)&&<StateMessage error={activity?.error??schoolPeriod?.error} onRetry={retry}/>}
   {learners&&learners.period.unknown>0&&<Note>In het totaal zitten ook {learners.period.unknown} nieuwe {learners.period.unknown===1?'leerling':'leerlingen'} in deze periode waarvan niet is vastgelegd of er een rijschool bij hoorde.</Note>}
@@ -99,7 +100,7 @@ export default function Today({token,isCurrentToken}:{token:string;isCurrentToke
    </Panel>
    <Panel id="hulpvragen" title="Hulpvragen · huidige stand" note="Vastgelegde vragen van rijscholen."
     actions={<Link className={local.more} href="/support/dashboard/journey">Hulpvragen openen →</Link>}>
-    {!growth?<StateMessage>Hulpvragen laden…</StateMessage>:growth.error?<StateMessage error={growth.error} onRetry={retry}/>
+    {!help?<StateMessage>Hulpvragen laden…</StateMessage>:help.error?<StateMessage error={help.error} onRetry={retry}/>
     :!cases?<Empty>De stand van de hulpvragen is hier nu niet beschikbaar. Open Hulpvragen voor het overzicht.</Empty>
     :<Kpis columns={2}>
       <Kpi label="Openstaand" value={cases.open} note="Nog niet afgerond"/>
@@ -111,8 +112,7 @@ export default function Today({token,isCurrentToken}:{token:string;isCurrentToke
   <div className={local.refresh}><Button onClick={retry}>Vernieuwen</Button></div>
   <Footer>
    {usage?.data&&<>Leerlingen bijgewerkt: {usageDate(usage.data.captured_at)}. </>}
-   <PeriodBar/>
-  {schools&&<>Rijscholen gemeten: {usageDate(schools.captured_at)}. </>}
+   {schools&&<>Rijscholen gemeten: {usageDate(schools.captured_at)}. </>}
    Testaccounts en testscholen tellen niet mee. Alle tijden Nederlandse tijd.
   </Footer>
  </>;
